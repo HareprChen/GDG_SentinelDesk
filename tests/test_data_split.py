@@ -33,6 +33,8 @@ class TestDataSplit(unittest.TestCase):
         self.patches = [
             mock.patch.object(split, "RAW_PATH", self.raw_path),
             mock.patch.object(split, "PROCESSED_DIR", self.processed_dir),
+            # The synthetic raw file stands in for the canonical 28,587-row file.
+            mock.patch.object(split, "CANONICAL_SHA256", split.file_sha256(self.raw_path)),
         ]
         for patcher in self.patches:
             patcher.start()
@@ -91,28 +93,31 @@ class TestDataSplit(unittest.TestCase):
         manifest = json.loads(manifest_path.read_text())
         del manifest["source_sha256"]
         manifest_path.write_text(json.dumps(manifest))
-        with self.assertRaisesRegex(ValueError, "saved before the source was pinned"):
+        with self.assertRaisesRegex(ValueError, "no source_sha256"):
             data.load_split()
-        with self.assertRaisesRegex(ValueError, "does not match the raw dataset"):
+        with self.assertRaisesRegex(ValueError, "Only the 28,587-row dataset is accepted"):
             data.kb_train_ids()
 
-    def test_split_from_a_different_raw_file_is_rejected(self):
+    def test_split_from_a_non_canonical_source_is_rejected(self):
         data.load_split()
-        _raw_rows(30).to_csv(self.raw_path, index=False)  # raw file replaced after the split
-        with self.assertRaisesRegex(ValueError, "does not match the raw dataset"):
-            data.load_split()
-
-    def test_without_raw_file_split_must_come_from_canonical_file(self):
-        data.load_split()
-        missing = Path(self.temp.name) / "missing.csv"
-        with mock.patch.object(split, "RAW_PATH", missing):
-            with self.assertRaisesRegex(ValueError, "does not match the raw dataset"):
-                data.load_split()
         manifest_path = self.processed_dir / "split_manifest.json"
         manifest = json.loads(manifest_path.read_text())
-        manifest["source_sha256"] = split.CANONICAL_SHA256
+        manifest["source_sha256"] = "9be3" + "0" * 60  # e.g. the 20k file
         manifest_path.write_text(json.dumps(manifest))
-        with mock.patch.object(split, "RAW_PATH", missing):
+        for reader in (data.load_split, data.split_hash, data.kb_train_ids,
+                       data.load_holdout_labels):
+            with self.assertRaisesRegex(ValueError, "was not built from"):
+                reader()
+
+    def test_rebuild_from_a_non_canonical_raw_file_is_refused(self):
+        _raw_rows(30).to_csv(self.raw_path, index=False)  # same shape, different file
+        with self.assertRaisesRegex(ValueError, "is not aa_dataset"):
+            data.load_split()
+        self.assertFalse((self.processed_dir / "split_manifest.json").exists())
+
+    def test_canonical_split_works_without_raw_file(self):
+        data.load_split()
+        with mock.patch.object(split, "RAW_PATH", Path(self.temp.name) / "missing.csv"):
             kb_train, holdout = data.load_split()
         self.assertEqual((len(kb_train), len(holdout)), (16, 4))
 
@@ -151,7 +156,7 @@ class TestLegacyCanonicalSplit(unittest.TestCase):
     def test_legacy_split_with_other_row_count_is_rejected(self):
         # The 61,765-row mix: different hash and total, no source_sha256.
         self._write_manifest(total_rows=61_765, split_hash_sha256="e429" + "0" * 60)
-        with self.assertRaisesRegex(ValueError, "does not match the raw dataset"):
+        with self.assertRaisesRegex(ValueError, "no source_sha256 and 61765 rows"):
             data.kb_train_ids()
 
 

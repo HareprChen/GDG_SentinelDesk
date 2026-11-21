@@ -15,7 +15,6 @@ import hashlib
 import json
 import os
 import shutil
-import sys
 from pathlib import Path
 
 import pandas as pd
@@ -99,7 +98,9 @@ def load_raw(path: str | Path | None = None) -> pd.DataFrame:
     """Load the raw tickets. Local CSV first; fall back to Hugging Face.
 
     The fallback downloads only :data:`HF_FILE` and caches it to ``path`` so later
-    runs are local. Either way the file is checked with :func:`validate_raw`.
+    runs are local. Only the canonical 28,587-row file is accepted: any other file
+    (the 61,765-row load_dataset() mix, the 20k file, an edited copy) is refused by
+    :func:`require_canonical`, then the shape is checked with :func:`validate_raw`.
     """
     path = Path(path) if path is not None else RAW_PATH
     if not path.exists():
@@ -109,9 +110,21 @@ def load_raw(path: str | Path | None = None) -> pd.DataFrame:
                 "offline mode will not download the dataset."
             )
         _download_canonical(path)
+    require_canonical(path)
     df = pd.read_csv(path)
     validate_raw(df, path)
     return df
+
+
+def require_canonical(path: str | Path) -> None:
+    """Raise ValueError unless ``path`` is byte-identical to the canonical HF_FILE."""
+    digest = file_sha256(path)
+    if digest != CANONICAL_SHA256:
+        raise ValueError(
+            f"{path} is not {HF_FILE} ({CANONICAL_ROWS:,} rows): sha256 {digest[:12]}... "
+            f"instead of {CANONICAL_SHA256[:12]}.... Only the 28,587-row file is accepted, "
+            f"not the 61,765-row load_dataset() mix. Delete {path} (and data/processed/) "
+            f"and rerun to download the right file.")
 
 
 def make_split(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -168,12 +181,8 @@ def save_split(
 
 def main() -> None:
     df = load_raw()
-    if file_sha256(RAW_PATH) != CANONICAL_SHA256:
-        print(f"WARNING: {RAW_PATH} is not the canonical {HF_FILE} "
-              f"(sha256 differs); ticket ids will not match the team's split.",
-              file=sys.stderr)
     kb_train_df, test_df = make_split(df)
-    manifest = save_split(kb_train_df, test_df, source_sha256=file_sha256(RAW_PATH))
+    manifest = save_split(kb_train_df, test_df, source_sha256=CANONICAL_SHA256)
     print(json.dumps(manifest, indent=2))
 
 

@@ -100,45 +100,29 @@ def _ensure_split() -> None:
     raw = split.load_raw()
     kb_train_df, test_df = split.make_split(raw)
     split.save_split(kb_train_df, test_df, out_dir=processed,
-                     source_sha256=split.file_sha256(split.RAW_PATH))
-
-
-_SHA_CACHE: Dict[Tuple[str, int, int], str] = {}
-
-
-def _raw_sha256(path: Path) -> str:
-    """sha256 of the raw CSV, cached by (path, mtime, size) so validation stays cheap."""
-    stat = path.stat()
-    key = (str(path), stat.st_mtime_ns, stat.st_size)
-    if key not in _SHA_CACHE:
-        _SHA_CACHE[key] = split.file_sha256(path)
-    return _SHA_CACHE[key]
+                     source_sha256=split.CANONICAL_SHA256)  # load_raw() refuses anything else
 
 
 def _check_split_source(manifest: dict) -> None:
-    """Refuse a saved split built from a different raw file than the current one.
+    """Refuse any saved split that was not built from the canonical 28,587-row file.
 
-    Catches a split saved before the source was pinned from the 61,765-row
-    load_dataset() mix: its manifest has no source_sha256 and is not the canonical
-    28,587-row split. With no local raw CSV (offline demo), the split must come from
-    the canonical file.
+    The manifest must record source_sha256 == split.CANONICAL_SHA256. A manifest saved
+    before that field existed passes only if it is the canonical split (28,587 rows,
+    CANONICAL_SPLIT_HASH); the 61,765-row load_dataset() mix is always refused.
     """
-    raw = split.RAW_PATH
-    expected = _raw_sha256(raw) if raw.is_file() else split.CANONICAL_SHA256
     recorded = manifest.get("source_sha256")
-    if (recorded is None and expected == split.CANONICAL_SHA256
-            and manifest.get("total_rows") == split.CANONICAL_ROWS
+    if recorded == split.CANONICAL_SHA256:
+        return
+    if (recorded is None and manifest.get("total_rows") == split.CANONICAL_ROWS
             and manifest.get("split_hash_sha256") == split.CANONICAL_SPLIT_HASH):
         return  # saved before source_sha256 existed, but it is the canonical 28,587-row split
-    if recorded != expected:
-        found = ("no source_sha256 (saved before the source was pinned)" if recorded is None
-                 else "source_sha256 %s..." % str(recorded)[:12])
-        raise ValueError(
-            "saved split in %s does not match the raw dataset: manifest has %s, expected "
-            "%s... (%s). Delete %s and rerun `python -m sentineldesk.split` to rebuild it; "
-            "rebuild any index or model trained on the old split."
-            % (split.PROCESSED_DIR, found, expected[:12],
-               raw if raw.is_file() else split.HF_FILE, split.PROCESSED_DIR))
+    found = ("no source_sha256 and %s rows" % manifest.get("total_rows") if recorded is None
+             else "source_sha256 %s..." % str(recorded)[:12])
+    raise ValueError(
+        "saved split in %s was not built from %s (28,587 rows): manifest has %s. Only the "
+        "28,587-row dataset is accepted, not the 61,765-row mix. Delete %s and rerun "
+        "`python -m sentineldesk.split`; rebuild any index or model trained on the old split."
+        % (split.PROCESSED_DIR, split.HF_FILE, found, split.PROCESSED_DIR))
 
 
 def _read_manifest() -> dict:

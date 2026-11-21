@@ -72,6 +72,10 @@ class TestLoadRawFallback(unittest.TestCase):
         env = mock.patch.dict(os.environ, {"SENTINEL_OFFLINE": ""})
         env.start()
         self.addCleanup(env.stop)
+        # The synthetic hub file stands in for the canonical 28,587-row file.
+        canon = mock.patch.object(split, "CANONICAL_SHA256", split.file_sha256(self.hub_file))
+        canon.start()
+        self.addCleanup(canon.stop)
 
     def test_fallback_downloads_only_the_canonical_file(self):
         target = self.root / "raw" / "tickets.csv"
@@ -91,7 +95,14 @@ class TestLoadRawFallback(unittest.TestCase):
     def test_stale_mixed_cache_is_rejected(self):
         target = self.root / "tickets.csv"
         _rows(priority=["critical"] * 6).to_csv(target, index=False)
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "Only the 28,587-row file is accepted"):
+            split.load_raw(target)
+
+    def test_valid_shaped_but_non_canonical_file_is_rejected(self):
+        # Like the 20k file: correct columns and labels, but not the canonical file.
+        target = self.root / "tickets.csv"
+        _rows(body=["other %d" % i for i in range(6)]).to_csv(target, index=False)
+        with self.assertRaisesRegex(ValueError, "is not " + split.HF_FILE):
             split.load_raw(target)
 
 
