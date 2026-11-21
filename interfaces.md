@@ -70,7 +70,7 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 - Non-str subject or body (None, or float NaN as pandas gives for empty cells) counts as empty: `clean` returns `""`, `pipeline.run` never raises. On GR7 the reasons already collected are kept and GR7 is appended (FR-E1).
 - Subject `None`/`""`/whitespace and body `None`/`""` never crash any function. Empty body leads to GR6 (and usually GR3).
 - Stream functions (`triage`, `retrieve`, `draft`) may raise on a real internal error. Only `pipeline.run` catches (GR7). `pipeline.run` never raises.
-- `draft` never raises for an LLM outage. It returns `outcome="model_unavailable"`, `draft=None`. That is NOT an escalation: badge, triage and precedents still show with "No draft available" (FR-C7).
+- `draft` never raises for an LLM outage. It returns `outcome="model_unavailable"` with `draft=None`, or (Stream 4 proposal D1-b, default) a fact-free cited template draft with informational reason `FALLBACK`. That is NOT an escalation: badge, triage and precedents still show with "No draft available" (FR-C7).
 - `draft` retries validation once. If it still fails it returns `outcome="validation_failed"`, `attempts=2`; `finalize` turns that into GR5.
 - The validator rejects; it never silently edits (FR-V1).
 
