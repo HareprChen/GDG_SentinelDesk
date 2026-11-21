@@ -1,12 +1,15 @@
 """Pure helpers for the Streamlit console."""
 
+import html
 import json
+import os
 from pathlib import Path
-from typing import Dict, Iterable, Optional
+import re
+from typing import Dict, Iterable, List, Optional
 
 from . import data, gate
-from .interfaces import (GR1, GR2, GR3, NO_SUBJECT, GateDecision, PipelineResult,
-                         STATUS_ESCALATE, Thresholds)
+from .interfaces import (GR1, GR2, GR3, NO_SUBJECT, OUTCOME_MODEL_UNAVAILABLE, GateDecision,
+                         PipelineResult, STATUS_ESCALATE, Thresholds)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HOLDOUT_REPORT = REPO_ROOT / "artifacts" / "eval" / "report.json"
@@ -17,6 +20,8 @@ QUEUE_OPTIONS = (
     "IT Support", "Sales and Pre-Sales", "Returns and Exchanges",
     "Service Outages and Maintenance", "Human Resources", "General Inquiry",
 )
+_CITATION_RE = re.compile(r"\[(TKT-\d{5})\]")
+OUTAGE_BURST_MIN_TICKETS = 3
 
 
 def display_subject(subject: Optional[str]) -> str:
@@ -26,12 +31,39 @@ def display_subject(subject: Optional[str]) -> str:
     return subject.strip()
 
 
+SECRET_ENV_VARS = ("GEMINI_API_KEY",)
+
+
+def redact_secrets(text: str) -> str:
+    """Model-error text is shown on screen (FR-C7); never let an API key appear in it."""
+    for name in SECRET_ENV_VARS:
+        value = os.environ.get(name, "").strip()
+        if len(value) >= 8:
+            text = text.replace(value, "[redacted]")
+    return text
+
+
+def cited_draft_markdown(draft: str, cited_ids: Iterable[str]) -> str:
+    """Escape draft HTML and link validated citation ids to their resolution anchors."""
+    cited = {str(ticket_id).upper() for ticket_id in cited_ids}
+    text = html.escape(draft)
+
+    def link_citation(match: re.Match) -> str:
+        ticket_id = match.group(1)
+        if ticket_id not in cited:
+            return match.group(0)
+        return "[%s](#past-answer-%s)" % (ticket_id, ticket_id)
+
+    return _CITATION_RE.sub(link_citation, text)
+
+
 def ticket_summary(result: PipelineResult, overrides: Optional[Dict[str, str]] = None) -> dict:
     """Build a stable view model containing all per-ticket console fields."""
     triage = result.triage
     retrieval = result.retrieval
     draft = result.draft
     overrides = overrides or {}
+    cited_ids = set(draft.cited_ids) if draft else set()
     return {
         "subject": result.subject_display,
         "status": result.gate.status,
@@ -41,7 +73,20 @@ def ticket_summary(result: PipelineResult, overrides: Optional[Dict[str, str]] =
         ],
         "draft": draft.draft if draft else None,
         "cited_ids": draft.cited_ids if draft else [],
+        "cited_answers": {
+            precedent.ticket_id: data.clean(precedent.answer)
+            for precedent in retrieval.results
+            if precedent.ticket_id in cited_ids
+        } if retrieval else {},
         "draft_note": result.draft_note,
+        "draft_outcome": draft.outcome if draft else None,
+        # FR-C7 / S4-D1: the model was down, slow or kept failing to answer. Not an escalation;
+        # the operator writes the reply and may insert the fixed ask-for-details template.
+        "model_down": bool(draft and draft.outcome == OUTCOME_MODEL_UNAVAILABLE),
+        "draft_notes": [
+            {"code": reason.code, "message": redact_secrets(reason.message)}
+            for reason in (draft.reasons if draft else [])
+        ],
         "type": overrides.get("type") or (triage.type if triage else None),
         "queue": overrides.get("queue") or (triage.queue if triage else None),
         "priority": overrides.get("priority") or (triage.priority if triage else None),
@@ -111,6 +156,25 @@ def session_escalation_summary(results: Iterable[PipelineResult]) -> dict:
             for (reason, queue), count in sorted(groups.items())
         ],
     }
+
+
+def session_outage_groups(results: Iterable[PipelineResult]) -> List[dict]:
+    """Find incident clusters sharing a top precedent; this is session, not time-window, evidence."""
+    groups = {}
+    for result in results:
+        if result.triage is None or result.triage.type != "Incident":
+            continue
+        if result.retrieval is None or not result.retrieval.results:
+            continue
+        precedent_id = result.retrieval.results[0].ticket_id
+        if precedent_id:
+            groups.setdefault(precedent_id, []).append(result)
+    return [
+        {"precedent_id": precedent_id, "count": len(tickets)}
+        for precedent_id, tickets in sorted(
+            groups.items(), key=lambda item: (-len(item[1]), item[0]))
+        if len(tickets) >= OUTAGE_BURST_MIN_TICKETS
+    ]
 
 
 def load_holdout_escalation_summary(path: Path = HOLDOUT_REPORT) -> Optional[dict]:

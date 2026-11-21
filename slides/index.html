@@ -174,7 +174,7 @@ section.accent { background: var(--blue); }
 
 Hi, we’re Harper, Coco, Lotto, Prabesh and Michael, and this is SentinelDesk: a copilot for IT helpdesks that knows when NOT to answer.
 
-TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:20 · problem 0:30 · solution 0:15 · engine 0:35 · demo 2:10 · risks 0:20 · metrics 0:30 · close 0:10. Slides after “Thank you” are a Q&A appendix.</aside>
+TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:20 · problem 0:30 · solution 0:15 · engine 0:35 · demo 2:10 · risks 0:20 · close 0:10 · metrics 0:30. Slides after metrics are a Q&A appendix.</aside>
 </section>
 <section id="facts" class="alt">
 <h2 class="title">Background: what 28,587 past tickets told us</h2>
@@ -327,6 +327,14 @@ The labels are messy, so we never show one flattering score alone. A rule-based 
 
 And the honest one: we built this from a dataset. Our next step is a pilot with a real support team.</aside>
 </section>
+<section id="close" class="statement accent">
+<p class="label rise" style="--i:0; margin-bottom:40px;">SENTINELDESK</p>
+<p class="big rise" style="--i:1">Draft what the history can back up. Hand the rest to a person.</p>
+<p class="sub rise" style="--i:3">Code and tests: github.com/lottooooo/GDG_SentinelDesk</p>
+<aside>[4:20 – 4:30 · about 10 seconds]
+
+SentinelDesk drafts only what the company’s history can back up, and hands everything else to a person, fast, with the reason written down. So how do we know it works?</aside>
+</section>
 <section id="metrics" class="alt">
 <h2 class="title" style="margin-bottom:32px;">Metrics: how we know it works</h2>
 <table class="rise" style="--i:1; font-size:26px; color:#3D4456;">
@@ -341,27 +349,19 @@ And the honest one: we built this from a dataset. Our next step is a pilot with 
 <tr><td style="color:#161B2E;">Test leakage</td><td>Hidden test tickets seen in training</td><td>0</td><td style="color:#2B44D6;">[__]</td></tr>
 </table>
 <p class="body rise" style="--i:3; margin-top:auto; font-size:24px;">Measured on the hidden 20% of the data (5,717 tickets). Labels are loose and the text looks templated, so scores describe this dataset, not every helpdesk.</p>
-<aside>[4:20 – 4:50 · about 30 seconds] Fill in the Result column after the final evaluation run.
+<aside>[4:30 – 5:00 · about 30 seconds · last slide] Fill in the Result column after the final evaluation run.
 
-How do we know it works? We lock away 20% of the tickets and only score on those at the end, like an exam the system has never seen.
+Here’s how. We lock away 20% of the tickets and only score on those at the end, like an exam the system has never seen.
 
 The two highlighted rows matter most. “Outages caught”, which is called recall, is the share of real outages we flagged. We always show it next to how many tickets we send to a human, because flagging everything would catch 100% of outages and be useless.
 
 We also check that every cited ticket is real, that there are zero invented promises on our 32 trick tickets, that replies are in the customer’s language, and that 95% of tickets finish in under 8 seconds.
 
-And an honest caveat: the labels in this dataset are loose, so these scores describe this file, not every helpdesk.</aside>
-</section>
-<section id="close" class="statement accent">
-<p class="label rise" style="--i:0; margin-bottom:40px;">SENTINELDESK</p>
-<p class="big rise" style="--i:1">Draft what the history can back up. Hand the rest to a person.</p>
-<p class="sub rise" style="--i:3">Code and tests: github.com/lottooooo/GDG_SentinelDesk</p>
-<aside>[4:50 – 5:00 · about 10 seconds]
+And an honest caveat: the labels in this dataset are loose, so these scores describe this file, not every helpdesk.
 
-SentinelDesk drafts only what the company’s history can back up, and hands everything else to a person, fast, with the reason written down.
+Thank you. Please paste your own tickets into the console during Q&amp;A.
 
-Thank you. Please paste your own tickets into the console during Q&A.
-
-(The slides after this one are an appendix for Q&A: the safety gate, the exploded view, “grounded” and the fair test.)</aside>
+(The slides after this one are an appendix for Q&amp;A: the safety gate, the exploded view, “grounded” and the fair test.)</aside>
 </section>
 <section id="gate">
 <h2 class="title" style="margin-bottom:24px;">What the safety gate checks on every ticket</h2>

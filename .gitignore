@@ -6,3 +6,6 @@ __pycache__/
 artifacts/
 .venv/
 .env
+# Offline demo bundle (#27): holds the CC-BY-NC-4.0 dataset, never commit it
+*demo-bundle*.tar.gz
+.bundle-staging/
