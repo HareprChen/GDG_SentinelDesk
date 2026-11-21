@@ -9,7 +9,7 @@ Format and rules: the Foundation reference in the Counterpoint plugin (`foundati
 
 Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirmation)
 
-> **Everything below reflects STUBS** (proposed interfaces, issue #2). The team has not yet agreed. Owners are streams S1 to S5 from `interfaces.md`; named people are not yet recorded.
+> **Everything below reflects STUBS** (proposed interfaces, issue #2). The team has not yet agreed. Owners are streams S1 to S6 from `interfaces.md` (S6 added by PRD section 7.6); named people are not yet recorded.
 
 ## Systems
 
@@ -22,6 +22,7 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 | generator | generator, draft, LLM, citation, validator, GR4, GR8, injection | systems/generator.md | 2026-11-21 | S4 |
 | pipeline | pipeline, run, orchestrator, console, timings, GR7 | systems/pipeline.md | 2026-11-21 | S5 |
 | interfaces | interfaces, contract, handoff, types, Ticket, Reason, GateDecision | systems/interfaces.md | 2026-11-21 | all streams |
+| eval | eval, evaluation, anchors, golden, invariants, holdout, metrics, recall, flag rate, report | systems/eval.md | 2026-11-21 | S6 (Lotto) |
 
 ## Groups (optional)
 
@@ -41,6 +42,10 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 - gate -> pipeline: `GateDecision`; status strings must stay exact.
 - generator, triage, retriever, gate, data -> pipeline: every signature is called directly; a rename breaks `run` into GR7 escalations.
 - interfaces -> all modules: shared types; change only together with `interfaces.md`.
+- pipeline -> eval: `TriagePipeline.run` is the only path eval scores (NFR-14); a changed `PipelineResult` field breaks the invariants and the report.
+- data -> eval: `load_split` (inputs only) and `load_holdout_labels` (scoring only); a label column in holdout inputs makes `predict` refuse (G8).
+- generator -> eval: the harness patches `call_llm` and `draft`; renaming either breaks the offline anchors.
+- gate -> eval: `GR1_FLOOR` and `RETRIEVAL_FLOOR` feed the GR1 and citation invariants.
 
 ## Open flags
 
