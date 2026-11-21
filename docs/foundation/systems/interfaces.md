@@ -13,7 +13,7 @@ The shared contract: frozen dataclasses, constants and GR codes in `src/interfac
 ## Interfaces
 
 - Types: Ticket, Reason, TriageResult, Precedent, RetrievalResult, Thresholds, GateDecision, DraftResult, PipelineResult.
-- Constants: STATUS_AUTO, STATUS_ESCALATE, LANG_*, NO_SUBJECT, CAVEAT, GR1..GR8, OUTCOME_*.
+- Constants: STATUS_AUTO, STATUS_ESCALATE, LANG_*, NO_SUBJECT, CAVEAT, GR1..GR8, OUTCOME_*. Types include EscalationShare; Thresholds has tau_gr1; TriageResult p_high/p_incident are required.
 
 ## Connects to
 

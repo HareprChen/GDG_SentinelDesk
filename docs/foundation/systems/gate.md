@@ -13,8 +13,8 @@ Pure functions that decide Auto-Draft Ready or Escalate, with reasons. Two steps
 ## Interfaces
 
 - `gate(ticket, triage, retrieval, extra_reasons=(), thresholds=None) -> GateDecision`: fixed order GR1, GR2, GR3, GR6, then extra reasons (GR4, GR8).
-- `finalize(decision, draft) -> GateDecision`: adds GR5 on validation_failed and any GR-coded draft reason.
-- Constants `CONF_FLOOR=0.45`, `RETRIEVAL_FLOOR=0.35`, `MIN_BODY_CHARS=10`: PLACEHOLDERS.
+- `finalize(decision, draft, retrieval=None, thresholds=None) -> GateDecision`: fails closed. Adds GR5 on validation_failed, an unknown outcome, outcome ok with `valid` False or no text, no citation, a cited id not in `retrieval`, or a cited id below the retrieval floor; plus any GR-coded draft reason.
+- Constants `CONF_FLOOR=0.45`, `RETRIEVAL_FLOOR=0.35`, `MIN_BODY_CHARS=10`, `GR1_FLOOR=0.5`: PLACEHOLDERS. `Thresholds.tau_gr1` overrides `GR1_FLOOR`.
 
 ## Connects to
 
@@ -23,9 +23,9 @@ Pure functions that decide Auto-Draft Ready or Escalate, with reasons. Two steps
 
 ## Gotchas
 
-- GR1 (high priority AND Incident) is mandatory per the brief; do not remove or soften it. STUB uses predicted labels, not probabilities.
+- GR1 (high priority AND Incident) is mandatory per the brief; do not remove or soften it. GR1 fires when `p_high >= tau_gr1` AND `p_incident >= tau_gr1` (AND vs product is an open team choice).
 - `finalize` is add-only: reasons are a superset, status never softer (NV8, FR-E3). The LLM cannot change status.
-- `model_unavailable` is NOT an escalation (FR-C7); only `validation_failed` gives GR5.
+- `model_unavailable` is NOT an escalation (FR-C7); `validation_failed` and any draft that is not provably valid and grounded give GR5.
 - Thresholds are placeholders; tune on kb_train cross-validation only (FR-E5).
 - Empty body gives GR6 and usually GR3.
 - Status strings are exactly `Auto-Draft Ready` and `Escalate`.

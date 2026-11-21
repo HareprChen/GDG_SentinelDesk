@@ -23,7 +23,7 @@ gate.gate(...)                            [S2]  -> GateDecision  (GR1 GR2 GR3 GR
   v
 generator.draft(ticket, precedents, lang) [S4]  -> DraftResult (validates, retries once)
   v
-gate.finalize(decision, draft)            [S2]  -> GateDecision  (can only ADD reasons: GR5 ...)
+gate.finalize(decision, draft, retrieval)  [S2]  -> GateDecision  (can only ADD reasons: GR5 ...)
   v
 console renders PipelineResult            [S5]  pipeline.TriagePipeline.run wires all of it, times each step
 ```
@@ -36,6 +36,8 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 | `clean(text: Optional[str]) -> str` | S1 `src/data.py` | all | FR-R3, NV7, G7 |
 | `ticket_text(subject: Optional[str], body: Optional[str]) -> str` | S1 `src/data.py` | S2, S3, S4, S5 | NFR-5 |
 | `kb_train_ids() -> FrozenSet[str]`, `assert_index_ids_subset(ids) -> None` | S1 `src/data.py` | S3 | FR-R2, NV1, G8 |
+| `load_split() -> Tuple[List[dict], List[dict]]` = (kb_train, holdout), `split_hash() -> str` | S1 `src/data.py` (STUB raises NotImplementedError) | S2, S3, S5 | NFR-1, NV1, FR-R2 |
+| `escalation_share(results, scope="session", label_basis="predicted") -> EscalationShare` | S1 `src/data.py` | S5 (display) | FR-C6, FR-E2, RC8 |
 | `triage(subject, body) -> TriageResult` | S2 `src/triage.py` | S4, S5 | FR-T1, FR-T2, FR-G4, NFR-4, NFR-5 |
 | `detect_language(text) -> Tuple[str, float]` | S2 `src/triage.py` | triage (internal), S4 | FR-G4, NFR-4 |
 | `retrieve(text: str, k: int = 5) -> RetrievalResult` | S3 `src/retriever.py` | S2, S4, S5 | FR-R1..R4, GR3 |
@@ -43,21 +45,29 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 | `gr8_injection(text) -> Optional[Reason]` | S4 `src/generator.py` | pipeline -> gate | GR8, NFR-7 |
 | `draft(ticket: Ticket, precedents: List[Precedent], language: str) -> DraftResult` | S4 `src/generator.py` | S5, finalize | FR-G1..G3, FR-V1, FR-V2, NV2, NV6 |
 | `gate(ticket, triage, retrieval, extra_reasons=(), thresholds=None) -> GateDecision` | S2 `src/gate.py` | S5 | FR-E1, FR-E5, GR1, GR2, GR3, GR6 |
-| `finalize(decision, draft: Optional[DraftResult]) -> GateDecision` | S2 `src/gate.py` | S5 | FR-E3, NV8, GR5 |
+| `finalize(decision, draft: Optional[DraftResult], retrieval: Optional[RetrievalResult] = None, thresholds: Optional[Thresholds] = None) -> GateDecision` | S2 `src/gate.py` | S5 | FR-E3, NV8, NV6, GR5 |
 | `TriagePipeline().run(subject, body, thresholds=None, language_override=None) -> PipelineResult` (+ module `run`) | S5 `src/pipeline.py` | console, eval script | FR-C1..C7, NFR-3, NFR-8, GR7 |
 
 ### Types (all in `src/interfaces.py`, frozen dataclasses)
 - **Ticket** `subject: Optional[str]`, `body: str`.
 - **Reason** `code: str` (`"GR1"`..`"GR8"` escalate; any other code is informational), `message: str` (plain words an on-call engineer can act on).
-- **TriageResult** `type` (Incident/Request/Problem/Change), `queue`, `priority` (high/medium/low), `conf_type`, `conf_queue`, `conf_priority`, `conf_overall` (all 0..1; proposed: overall = min of the three, FR-T1 says write the rule down), `language` ("en"/"de"/"unknown"), `language_conf`, optional `p_high`, `p_incident` (probabilities, so GR1 can use them).
+- **TriageResult** `type` (Incident/Request/Problem/Change), `queue`, `priority` (high/medium/low), `conf_type`, `conf_queue`, `conf_priority`, `conf_overall` (all 0..1; proposed: overall = min of the three, FR-T1 says write the rule down), `language` ("en"/"de"/"unknown"), `language_conf`, required `p_high`, `p_incident` (calibrated probabilities; GR1 runs on them).
 - **Precedent** `ticket_id` (always a kb_train id), `similarity` (cosine 0..1), `snippet` (short, cleaned, for display), `answer` (full cleaned answer, for generator and validator).
 - **RetrievalResult** `results: List[Precedent]` (0..5, best first), `gr3: bool` ("no close precedent", Stream 3's own floor), `gr3_reason: str`.
-- **Thresholds** `tau_confidence`, `tau_retrieval` (None = module default; for console sliders).
+- **Thresholds** `tau_confidence`, `tau_retrieval`, `tau_gr1` (None = module default; for console sliders).
+- **EscalationShare** `scope` ("holdout"|"session"), `label_basis` ("predicted"|"true"), `n_tickets`, `n_escalated`, `share` (0..1), `share_by_reason` (GR code -> share; reasons can overlap). Owner S1 computes via `data.escalation_share`; S5 displays (FR-C6, FR-E2). It is a separate accessor, not a `PipelineResult` field, because `PipelineResult` is one ticket. The "true" basis (GR1 re-run on true labels, holdout only) is S1's to implement (RC8).
 - **GateDecision** `status` ("Auto-Draft Ready" | "Escalate"), `reasons: List[Reason]` (empty iff Auto-Draft Ready).
 - **DraftResult** `draft: Optional[str]`, `language`, `cited_ids`, `claims`, `valid`, `outcome` ("ok" | "model_unavailable" | "validation_failed"), `attempts`, `reasons`.
 - **PipelineResult** `ticket`, `subject_display` ("(no subject)" when blank), `triage`, `retrieval`, `gate` (final), `draft`, `draft_note` (why no draft), `timings_ms` per step, `total_ms`, `caveat`, `to_dict()`. Covers every console field in the brief.
 
+### Split (Stream 1)
+- `load_split()` returns `(kb_train, holdout)`: lists of dicts built from `data/raw/tickets.csv`. Shuffle: `df.sample(frac=1.0, random_state=42).reset_index(drop=True)`; split `iloc[:int(n*0.8)]` = kb_train, the rest = holdout. Ids `f"TKT-{i:05d}"`, `i` from 0 (first id `TKT-00000`) over the shuffled frame. Ids reproduce only if the source rows are in the same order as the brief's HF dataset (Tobi-Bueck/customer-support-tickets, train); this depends on the open data-source decision (item 13). Option: S1 may write files under git-ignored `artifacts/` and return paths instead.
+- kb_train rows: `ticket_id, subject, body, answer, type, queue, priority`. Holdout rows handed to inference: `ticket_id, subject, body` ONLY. No answer, type, queue or priority column (NV1). Labels for scoring come from an S1-only function, never from `load_split`.
+- `split_hash()` returns a stable hex digest of the ordered id lists; artifacts (index, model) record it.
+- Stub raises `NotImplementedError` (the real version needs pandas or the csv module; no dependency added here).
+
 ### Error behaviour
+- Non-str subject or body (None, or float NaN as pandas gives for empty cells) counts as empty: `clean` returns `""`, `pipeline.run` never raises. On GR7 the reasons already collected are kept and GR7 is appended (FR-E1).
 - Subject `None`/`""`/whitespace and body `None`/`""` never crash any function. Empty body leads to GR6 (and usually GR3).
 - Stream functions (`triage`, `retrieve`, `draft`) may raise on a real internal error. Only `pipeline.run` catches (GR7). `pipeline.run` never raises.
 - `draft` never raises for an LLM outage. It returns `outcome="model_unavailable"`, `draft=None`. That is NOT an escalation: badge, triage and precedents still show with "No draft available" (FR-C7).
@@ -68,16 +78,16 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 
 | PRD | PLAN | Rule | Produced by | Runs in |
 |---|---|---|---|---|
-| GR1 | R1 | high priority AND Incident (brief; mandatory) | S2, in `gate()` | gate |
+| GR1 | R1 | `p_high >= tau_gr1` AND `p_incident >= tau_gr1` (brief; mandatory). `GR1_FLOOR` is a PLACEHOLDER; S2 sets it by kb_train CV (FR-E5). AND of two floors vs the product `p_high * p_incident` is an open team choice | S2, in `gate()` | gate |
 | GR2 | R2 | `conf_overall` below threshold | S2, in `gate()` | gate |
 | GR3 | R3 | no close precedent | S3 sets `retrieval.gr3`; S2 also compares top similarity to `tau_retrieval` | gate |
 | GR4 | R4 | unsupported ask (refund, SLA, legal ...) | S4 detector, passed as `extra_reasons` | gate |
-| GR5 | (PLAN item 5: zero citations, discard) | validator failed twice | S4 sets `outcome`; S2 `finalize()` makes the reason | finalize |
+| GR5 | (PLAN item 5: zero citations, discard) | validator failed twice, or fail-closed: outcome unknown, outcome ok but `valid` False or `draft` None, or no citation, a cited id not in the retrieved ids, or a cited id with similarity below `tau_retrieval` (G3c); on GR5 the pipeline drops the draft text and sets `draft_note` | S4 sets `outcome`; S2 `finalize()` checks and makes the reason | finalize |
 | GR6 | none | body too thin | S2, in `gate()` | gate |
 | GR7 | none | unhandled error | S5, in `pipeline.run` | pipeline |
 | GR8 | none | prompt-injection pattern | S4 detector, passed as `extra_reasons` | gate |
 
-`finalize` returns reasons that are a superset of the input, and a status never softer (NV8, FR-E3). Anything the LLM says cannot change the status. Reasons run in fixed order (FR-E1).
+`finalize` takes `retrieval` so it can check citations itself (NV6); without it any citation fails closed. It returns reasons that are a superset of the input, and a status never softer (NV8, FR-E3). Anything the LLM says cannot change the status. Reasons run in fixed order (FR-E1).
 
 ## Shared conventions
 - `ticket_id`: `TKT-xxxxx`, five digits, from the brief's snippet (`f"TKT-{i:05d}"`). Citations in drafts are `[TKT-xxxxx]`. Every cited id must have been retrieved for this ticket (NV6).

@@ -13,7 +13,7 @@ The one orchestrator: calls every stream in the agreed order, times each step an
 ## Interfaces
 
 - `TriagePipeline().run(subject, body, thresholds=None, language_override=None) -> PipelineResult`, plus module-level `run(subject, body, **kwargs)`.
-- Order: ticket_text, triage, retrieve, detectors, gate, draft (only if Auto-Draft Ready), finalize.
+- Order: ticket_text, triage, retrieve, detectors, gate, draft (only if Auto-Draft Ready), finalize(decision, draft, retrieval, thresholds); on GR5 the draft text is dropped and `draft_note` set.
 - `PipelineResult.to_dict()` and `timings_ms` keys: clean, triage, retrieve, gate, draft, finalize.
 
 ## Connects to
@@ -23,7 +23,7 @@ The one orchestrator: calls every stream in the agreed order, times each step an
 
 ## Gotchas
 
-- Any exception becomes Escalate with GR7; never an auto-draft. `run` never raises.
+- Any exception becomes Escalate with GR7 (reasons already collected are kept, GR7 appended); never an auto-draft. `run` never raises, including for NaN subject or body.
 - Escalated tickets get no draft (open question, interfaces.md item 11).
 - `draft_note` explains a missing draft (outage vs escalated vs system error).
 - If a stream changes a signature, this wiring breaks first; keep names exact.

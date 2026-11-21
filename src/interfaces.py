@@ -51,8 +51,8 @@ class TriageResult:
     conf_overall: float    # proposed rule: min of the three (FR-T1: team writes the rule down)
     language: str          # "en" | "de" | "unknown", detected from text only
     language_conf: float   # 0..1
-    p_high: Optional[float] = None      # optional: P(priority == high), for GR1 on probabilities
-    p_incident: Optional[float] = None  # optional: P(type == Incident)
+    p_high: float          # REQUIRED: calibrated P(priority == high), used by GR1
+    p_incident: float      # REQUIRED: calibrated P(type == Incident), used by GR1
 
 
 @dataclass(frozen=True)
@@ -75,6 +75,7 @@ class Thresholds:
     """Optional overrides, e.g. console sliders. None = use the module default."""
     tau_confidence: Optional[float] = None   # GR2
     tau_retrieval: Optional[float] = None    # GR3
+    tau_gr1: Optional[float] = None          # GR1, applied to p_high and p_incident
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,18 @@ class DraftResult:
     outcome: str               # OUTCOME_*
     attempts: int              # validator attempts used (GR5 = 2 failures)
     reasons: List[Reason] = field(default_factory=list)  # GR-coded ones can only ADD escalation
+
+
+@dataclass(frozen=True)
+class EscalationShare:
+    """Share of tickets escalated (FR-C6, FR-E2, RC8). Owner: Stream 1 computes; Stream 5 shows.
+    Returned by data.escalation_share(), NOT stored in PipelineResult (that is per ticket)."""
+    scope: str                    # "holdout" | "session"
+    label_basis: str              # "predicted" (what the system did) | "true" (GR1 re-run on true labels)
+    n_tickets: int
+    n_escalated: int
+    share: float                  # n_escalated / n_tickets, 0..1 (0.0 when n_tickets == 0)
+    share_by_reason: Dict[str, float]  # GR code -> share of tickets carrying that reason (can overlap)
 
 
 @dataclass(frozen=True)

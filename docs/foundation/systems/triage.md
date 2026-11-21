@@ -25,7 +25,7 @@ Predicts type, queue and priority with confidences, and detects language from te
 
 - Language is detected from subject and body only, never the dataset `language` column (FR-T2).
 - Subject None, empty or whitespace must not crash.
-- Probabilities `p_high`, `p_incident` are optional; GR1 should use them in the real version.
+- Probabilities `p_high`, `p_incident` are required floats; GR1 runs on them.
 - STUB values are fake and constant; nothing here is a real model.
 - May raise on a real model error; only pipeline catches (GR7).
 

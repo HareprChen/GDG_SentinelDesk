@@ -12,14 +12,16 @@ Cleans raw ticket text and joins subject and body the one agreed way. Owns the k
 
 ## Interfaces
 
-- `clean(text: Optional[str]) -> str`: strips `<name> <tel_num> <email> [Name] <br>` and literal backslash-n. None gives "". Never raises.
+- `clean(text) -> str`: strips the dataset scrub tokens (`SCRUB_TOKENS`: name, tel_num, email, acc_num, amount, ..., case-insensitive), `[Name]`, `<br>` variants and literal backslash-n. Unknown tokens like `<config>` stay. Any non-str (None, NaN) gives "". Never raises.
 - `ticket_text(subject, body) -> str`: the only way to join subject and body. Safe for None, empty or blank subject.
 - `kb_train_ids() -> FrozenSet[str]`: STUB returns fake ids TKT-00001..3.
 - `assert_index_ids_subset(ids) -> None`: raises AssertionError on any non-kb_train id.
+- `load_split() -> (kb_train, holdout)`, `split_hash() -> str`: STUBS raising NotImplementedError. random_state=42 shuffle, 80/20, ids TKT-{i:05d}; ids start at TKT-00000 over df.sample(frac=1.0, random_state=42), split iloc[:int(n*0.8)]; row key is `ticket_id`; holdout handed to inference has only ticket_id, subject, body.
+- `escalation_share(results, scope, label_basis) -> EscalationShare`: S1 computes, S5 displays (FR-C6, FR-E2). "true" basis is a STUB (RC8).
 
 ## Connects to
 
-- Uses: nothing (stdlib `re` only)
+- Uses: interfaces types; stdlib `re` only
 - Used by: triage, retriever, gate, pipeline (via `clean`, `ticket_text`); retriever builders (via the id check)
 
 ## Gotchas

@@ -33,11 +33,11 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 
 - data -> triage, retriever, gate, pipeline: `clean` and `ticket_text` output; changing cleaning shifts every model input.
 - data -> retriever: `assert_index_ids_subset` keeps the index kb_train only; break it and holdout leaks.
-- triage -> gate: `TriageResult` (priority, type, conf_overall, p_high); a changed field breaks GR1 and GR2.
+- triage -> gate: `TriageResult` (conf_overall, p_high, p_incident); a changed field breaks GR1 and GR2.
 - retriever -> gate: `RetrievalResult.gr3` and top similarity; a changed scale breaks GR3.
 - retriever -> generator: `Precedent` list; citations must come from it (NV6).
 - triage -> generator: language; wrong code gives a draft in the wrong language.
-- generator -> gate: detector `Reason`s as `extra_reasons` (GR4, GR8) and `DraftResult.outcome` for `finalize` (GR5).
+- generator -> gate: detector `Reason`s as `extra_reasons` (GR4, GR8) and `DraftResult` (outcome, valid, cited_ids) with the retrieval for `finalize` (GR5).
 - gate -> pipeline: `GateDecision`; status strings must stay exact.
 - generator, triage, retriever, gate, data -> pipeline: every signature is called directly; a rename breaks `run` into GR7 escalations.
 - interfaces -> all modules: shared types; change only together with `interfaces.md`.
