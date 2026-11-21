@@ -27,7 +27,7 @@ The operator console judges use in the live demo. `app.py` is the Streamlit page
 - **Not shown yet** (PRD 7.5): clickable citations (FR-C8; #33).
 - Draft and reason text go through `st.write`. Streamlit renders Markdown but not raw HTML by default; keep `unsafe_allow_html` off, because judges may paste HTML.
 - Q19 is decided: sliders are a demo-only view; evaluation metrics keep fixed thresholds (`docs/decisions.md`).
-- Streamlit is pinned in both `requirements.txt` and the `console` extra. Install the requirements and run `SENTINEL_OFFLINE=1 streamlit run app.py` to cold-start without network access; if model/index artifacts are absent, the app uses explicit development fallbacks. Building and packaging the real artifacts remains dependent on #35.
+- Streamlit is pinned in both `requirements.txt` and the `console` extra. Install the requirements and run `SENTINEL_OFFLINE=1 streamlit run app.py` to cold-start without network access; triage has a development fallback if its model is absent. Retrieval fails closed through GR7 when its index or cached encoder is unavailable. The warning uses `retriever.index_path()` so `SENTINEL_RAG_INDEX` is respected. Install `requirements-rag.txt` and run `python -m src.retriever build` while online before the offline demo; see README. Building and packaging the trained classifier remains dependent on #35.
 - The console must call the same `run` the evaluation uses. Never add a second code path here (NFR-14).
 - An empty body is stopped in the form with a warning, so the pipeline's GR6 path is not reachable from the UI. That's fine for operators; test GR6 through `run` directly.
 

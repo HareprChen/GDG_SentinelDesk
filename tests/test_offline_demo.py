@@ -6,13 +6,17 @@ from unittest import mock
 
 from streamlit.testing.v1 import AppTest
 
-from src import classifier, generator, judge, pipeline
+from src import classifier, generator, judge, pipeline, retriever
 from src.interfaces import (GR5, OUTCOME_MODEL_UNAVAILABLE, OUTCOME_VALIDATION_FAILED,
                             Reason, STATUS_AUTO, DraftResult)
 from src.sentineldesk import split
 
 
 class TestOfflineDemo(unittest.TestCase):
+    def setUp(self):
+        from tests.pipeline_fixture import install_pipeline_fixture
+        self.dependencies = install_pipeline_fixture(self.addCleanup)
+
     def test_offline_model_call_fails_fast_without_loading_credentials_or_client(self):
         with mock.patch.dict(os.environ, {"SENTINEL_OFFLINE": "1"}), \
                 mock.patch.object(generator, "_load_dotenv") as load_dotenv:
@@ -41,10 +45,15 @@ class TestOfflineDemo(unittest.TestCase):
                     split.load_raw(missing_path)
 
     def test_console_cold_starts_and_handles_ticket_without_artifacts_or_data(self):
+        self.dependencies.close()  # exercise real missing-index behavior, not the fixture
         app_path = Path(__file__).resolve().parents[1] / "app.py"
         with tempfile.TemporaryDirectory() as directory:
             missing_model = Path(directory) / "missing-model.joblib"
-            with mock.patch.dict(os.environ, {"SENTINEL_OFFLINE": "1"}), \
+            missing_index = Path(directory) / "missing-index.npz"
+            with mock.patch.dict(os.environ, {"SENTINEL_OFFLINE": "1",
+                                             "SENTINEL_RAG_INDEX": str(missing_index)}), \
+                    mock.patch.object(retriever, "E5Encoder",
+                                      side_effect=AssertionError("must not load model")) as encoder, \
                     mock.patch.object(classifier, "MODEL_PATH", missing_model), \
                     mock.patch.object(
                         split, "load_raw",
@@ -64,7 +73,26 @@ class TestOfflineDemo(unittest.TestCase):
                                     for item in app.subheader))
                 self.assertTrue(any("No draft available" in item.value
                                     for item in app.info))
+                self.assertTrue(any("Tickets will escalate" in item.value for item in app.warning))
+                self.assertTrue(any("No precedents were retrieved" in item.value for item in app.info))
+                result = app.session_state["latest_ticket_result"]
+                self.assertEqual(result.gate.status, "Escalate")
+                self.assertIn("GR7", [reason.code for reason in result.gate.reasons])
+                self.assertIsNone(result.draft)
+                encoder.assert_not_called()
                 load_raw.assert_not_called()
+
+    def test_retrieval_warning_respects_configured_index_path(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        with tempfile.TemporaryDirectory() as directory:
+            custom = Path(directory) / "custom-index.npz"
+            custom.touch()  # startup checks presence; serving is supplied by the test fixture
+            with mock.patch.dict(os.environ, {"SENTINEL_RAG_INDEX": str(custom)}), \
+                    mock.patch.object(retriever, "INDEX_PATH", Path(directory) / "absent.npz"):
+                app = AppTest.from_file(str(app_path)).run()
+                self.assertFalse(app.exception)
+                self.assertFalse(any("Pre-built retrieval index is unavailable" in item.value
+                                     for item in app.warning))
 
     def test_sidebar_thresholds_change_preview_badge_not_session_metrics(self):
         app_path = Path(__file__).resolve().parents[1] / "app.py"

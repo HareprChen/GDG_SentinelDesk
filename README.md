@@ -36,10 +36,15 @@ python3 eval/eval_generator.py
 
 ## Console
 
-Install the console dependencies and start the Streamlit demo:
+Install dependencies and build the retrieval artifacts before starting the console.
+The first split/model preparation needs internet access:
 
 ```bash
-pip install -e ".[console]"
+pip install -e ".[console,data]"
+pip install -r requirements.txt
+pip install -r requirements-rag.txt
+python -m src.sentineldesk.split
+python -m src.retriever build
 streamlit run app.py
 ```
 
@@ -54,7 +59,9 @@ holdout evaluation report is available.
 
 ### Offline demo
 
-Install dependencies and prepare any model/data artifacts before the demo. Then start the app
+Complete the Console setup above while online, including the RAG dependency installation
+and index build. Keep `data/processed/`, `artifacts/retrieval_index.npz`, and the downloaded
+embedding weights in `artifacts/models/` on the demo machine. Then start the app
 with external data and model access disabled:
 
 ```bash
@@ -65,9 +72,13 @@ In this mode, missing local datasets fail explicitly instead of falling back to 
 download; generation and the promise judge do not contact an external model. If the model is
 unavailable during normal operation (including timeout or validation failure), the ticket's
 triage, escalation decision, and retrieved precedents remain visible and the draft is withheld.
-The app warns when the trained triage model or pre-built retrieval index is absent and a
-development fallback is in use. The prebuilt model/index bundle depends on #35 and must be
-prepared before an offline demo can use real trained artifacts.
+The app warns when an artifact is missing. Triage still has a development fallback when its
+trained classifier is absent. **Retrieval has no development fallback:** a missing, corrupt,
+or stale index (or unavailable local embedding weights) causes GR7 escalation with no
+precedents or draft. `SENTINEL_OFFLINE=1` does not create an index or replace missing weights.
+Build retrieval before the demo; if using a custom `SENTINEL_RAG_INDEX` or
+`SENTINEL_RAG_MODEL_CACHE`, use the same settings during preparation and serving.
+A fully trained triage demo additionally requires the classifier artifact (#35).
 
 Run the offline pipeline latency benchmark (20 calls by default; a fake model response ensures
 the draft validation path is included without external API calls):
@@ -85,4 +96,25 @@ Generate the holdout share panel data only through the two-phase evaluation:
 ```bash
 python3 -m eval.run_e2e predict
 python3 -m eval.run_e2e score
+```
+
+## Tests without model downloads
+
+The normal suite uses explicit synthetic retrieval fixtures for pipeline contract tests.
+No dataset, saved index, embedding weights, or `sentence-transformers` installation is needed:
+
+```bash
+pip install -e ".[dev,console]"
+pip install -r requirements.txt
+python -m pytest -q
+```
+
+These fixture tests check pipeline wiring and safety rules, not semantic retrieval quality.
+The retrieval persistence/ranking tests use a tiny deterministic encoder, while the
+missing-index console test exercises the real fail-closed path. After the Console setup,
+run the real-model smoke and artifact-backed anchor evaluation separately:
+
+```bash
+HF_HUB_OFFLINE=1 SENTINEL_RAG_SMOKE=1 python -m pytest tests/test_retriever_model.py -q
+HF_HUB_OFFLINE=1 python -m eval.anchors
 ```

@@ -14,7 +14,7 @@ No generator, gate, classifier, console or shared interface change is required.
 ## Build and run
 
 ```bash
-python -m pip install -e '.[dev,console]'
+python -m pip install -e '.[dev,console,data]'
 python -m pip install -r requirements-rag.txt
 python -m src.sentineldesk.split
 python -m src.retriever build
@@ -76,7 +76,10 @@ permission to copy past commitments; S4 still owns generation and safety validat
 - S4: receives cleaned answers with real training IDs for citations and validation.
 - S5: existing pipeline/console sees real matches; missing artifacts now require a build.
 - S6: real retrieval removes S3's stub status; semantic expectations need the built artifact.
-  Unit tests must supply explicit artifacts/fixtures rather than depend on the old fake IDs.
+  Unit tests opt into `tests/pipeline_fixture.py`: it supplies a tiny in-memory vector index,
+  fake encoder, synthetic KB IDs and split identity. It keeps `retrieve()`, the pipeline, gate
+  and validator real and patches only external dependencies. Cleanup is explicit for both
+  pytest and unittest. It is never used by the console or eval CLI.
 
 ## Verification
 
@@ -104,3 +107,23 @@ provide their own explicit source identity under the same S1 validation contract
   actual cached E5 model. Run again after building/downloading the model with
   `HF_HUB_OFFLINE=1 SENTINEL_RAG_SMOKE=1 python -m pytest tests/test_retriever_model.py -q`.
 - Full dataset/model/index files remain git-ignored; other checkouts must run the build steps.
+
+## PR review fixes (2026-11-21)
+
+- The earlier full-suite result above depended on a locally built index. Pipeline contract
+  tests now explicitly supply test-only retrieval dependencies and block network connections.
+  The default suite requires neither real data nor E5 weights nor sentence-transformers.
+  S3 persistence/ranking tests keep their own fixture artifacts and fake encoder. The real E5
+  smoke remains opt-in; the `eval.anchors` CLI continues to use the real prepared artifacts.
+- Production/demo retrieval still fails closed. README now lists dependency installation,
+  split preparation and index build before offline serving. The console warning explains
+  that missing retrieval artifacts mean escalation, and honors `SENTINEL_RAG_INDEX`. The
+  no-artifact console test removes its fixture and checks actual GR7/no-draft behavior.
+
+Review-fix verification: an isolated source snapshot with no `data/` or `artifacts/`,
+normal project/requirements dependencies, and neither `sentence_transformers` nor `torch`
+installed passed **381 tests, 2 skipped, 508 subtests** with sockets blocked. The snapshot
+still had no runtime data/artifacts after the run. This is the fresh-checkout result; it is
+separate from the earlier artifact-backed semantic smoke and anchor results above. The
+two skips are the opt-in E5 smoke and the canonical raw-file integration check. The same
+clean snapshot also passed unittest discovery: 310 tests run, one raw-file check skipped.

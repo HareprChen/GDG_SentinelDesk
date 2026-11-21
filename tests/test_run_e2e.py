@@ -36,6 +36,15 @@ LABELS = {
 }
 
 
+def setUpModule():
+    from tests.pipeline_fixture import install_pipeline_fixture
+    install_pipeline_fixture()
+
+
+def tearDownModule():
+    unittest.doModuleCleanups()
+
+
 class MetricTests(unittest.TestCase):
     def test_macro_f1(self):
         self.assertAlmostEqual(run_e2e.macro_f1(list("aabb"), list("aabb")), 1.0)

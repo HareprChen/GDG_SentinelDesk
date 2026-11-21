@@ -1,6 +1,7 @@
 """Unit tests for src/validator.py (issue #18, plan section 8A). No API calls."""
 import time
 import unittest
+from unittest import mock
 
 from src.interfaces import Precedent
 from src.validator import (MAX_LEN, SIM_FLOOR, detect_draft_language, extract_claims,
@@ -61,9 +62,11 @@ class GoodDrafts(unittest.TestCase):
             with self.subTest(text=text[:40]):
                 self.assertEqual(v(text, cited, lang), [])
 
-    def test_kb_ids_default_uses_data_stub(self):
+    def test_kb_ids_default_uses_shared_data_interface(self):
         text, cited, lang = GOOD[0]
-        self.assertEqual(validate(text, cited, PRECS, lang), [])  # TKT-00001 is in the stub
+        with mock.patch("src.data.kb_train_ids", return_value=KB) as ids:
+            self.assertEqual(validate(text, cited, PRECS, lang), [])
+        ids.assert_called_once()
 
 
 class BadDrafts8A(unittest.TestCase):

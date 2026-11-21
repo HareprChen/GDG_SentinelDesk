@@ -145,3 +145,19 @@ def test_split_changed_during_embedding_is_not_published(corpus):
     with pytest.raises(ValueError, match="changed during index build"):
         retriever.build(encoder=MutatingEncoder())
     assert not retriever.index_path().exists()
+
+
+def test_pipeline_contract_fixture_restores_real_dependencies():
+    from src import classifier
+    from tests.pipeline_fixture import install_pipeline_fixture
+
+    original = (retriever._load, data.kb_train_ids, data.split_hash,
+                classifier.MODEL_PATH, generator.call_llm)
+    cleanups = []
+    with install_pipeline_fixture(cleanups.append):
+        assert retriever.retrieve("Please help me sign in").results
+        assert data.split_hash() == "synthetic-test-split"
+    assert (retriever._load, data.kb_train_ids, data.split_hash,
+            classifier.MODEL_PATH, generator.call_llm) == original
+    for cleanup in cleanups:
+        cleanup()  # unittest also calls registered cleanup after an explicit close

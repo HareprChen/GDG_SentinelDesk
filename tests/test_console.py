@@ -9,6 +9,15 @@ from src.interfaces import GR2, GR3, NO_SUBJECT, Thresholds
 from src.pipeline import run
 
 
+def setUpModule():
+    from tests.pipeline_fixture import install_pipeline_fixture
+    install_pipeline_fixture()
+
+
+def tearDownModule():
+    unittest.doModuleCleanups()
+
+
 class TestConsole(unittest.TestCase):
     def test_empty_subject_is_displayed_as_placeholder(self):
         for subject in (None, "", "   ", "\t"):
