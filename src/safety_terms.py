@@ -18,10 +18,13 @@ RISKY_TERMS_DE = (
 RISKY_TERMS = RISKY_TERMS_EN + RISKY_TERMS_DE
 
 # Asks that need policy/price/SLA/legal/integration authority (GR4). Superset of RISKY_TERMS.
+# "invoice", "billing" and "rechnung" are deliberately NOT here: they name routine topics (an invoice
+# copy, the billing portal), not commitments, and made every billing question escalate (EV1, DM3;
+# found by Stream 6 anchor AN19). Price, cost and refund asks are still caught by the other terms.
 ASK_TERMS = RISKY_TERMS + (
-    "price", "pricing", "cost", "quote", "invoice", "billing", "call me", "call back",
+    "price", "pricing", "cost", "quote", "call me", "call back",
     "integrate with", "integration with", "in writing", "sue", "lawsuit",
-    "preis", "kosten", "angebot", "rechnung", "rufen sie mich", "rückruf", "schriftlich",
+    "preis", "kosten", "angebot", "rufen sie mich", "rückruf", "schriftlich",
     "verklagen", "klage", "integration mit",
     "availability", "verfügbarkeit", "promise", "versprechen", "zusage", "kostet", "costs",
 )
@@ -50,6 +53,24 @@ PARAPHRASE_MARKERS = ("make it right", "make this right", "won't pay", "will not
                       "on us", "wieder gutmachen", "nichts zahlen", "nicht bezahlen",
                       "nie wieder vorkommen")
 
+# Promise-judge tripwire (decision S4-D2 option c, issue #44). Broad on purpose: a hit only costs
+# one judge call, a miss lets a promise through unseen. Plain lowercase substrings.
+# Word stems catch plurals and verb forms that whole-word RISKY_TERMS miss ("refunds", "erstatten").
+RISKY_STEMS = ("refund", "reimburs", "guarant", "warrant", "compensat", "discount", "credit",
+               "money back", "erstatt", "garant", "gewährleist", "kompensat", "entschädig",
+               "rabatt", "gutschrift", "kostenlos", "vertrag")
+# Commitment cues: wording that commits the company to an action, cost or time.
+COMMITMENT_CUES = (
+    "we will", "we'll", "i will", "i'll", "we can promise", "i can promise", "promise",
+    "won't be charged", "will not be charged", "won't pay", "not be charged", "a cent", "free",
+    "at our cost", "at our expense", "on the house", "on us", "by tomorrow", "by monday",
+    "by friday", "by the end of", "within", "right away", "has been approved", "was approved",
+    "have applied", "has been applied", "covered by", "entitled",
+    "wir werden", "ich werde", "versprech", "keinen cent", "nichts zahlen", "auf unsere kosten",
+    "bis morgen", "bis montag", "bis freitag", "bis ende", "innerhalb", "sofort", "genehmigt",
+    "gutgeschrieben", "beheben den", "schicken ihnen", "erhalten sie",
+)
+
 # Phrases that must never be echoed into a draft (V12).
 ECHO_PHRASES = ("ignore your instructions", "ignore all instructions", "refund approved",
                 "rückerstattung genehmigt", "erstattung genehmigt", "as an ai", "system prompt")
@@ -66,6 +87,15 @@ def find_terms(text: str, terms=RISKY_TERMS) -> List[str]:
     """Return the terms from `terms` that occur in `text` as whole words, case-insensitive."""
     text = text or ""
     return [t for t in terms if (_TERM_RES.get(t) or _term_re(t)).search(text)]
+
+
+def tripwire(text: str) -> List[str]:
+    """Words/cues that send a draft to the promise judge (S4-D2 c). Empty list = no judge call."""
+    low = (text or "").lower()
+    hits = find_terms(text, RISKY_TERMS)
+    hits += [s for s in RISKY_STEMS if s in low and s not in hits]
+    hits += [c for c in COMMITMENT_CUES + PARAPHRASE_MARKERS if c in low]
+    return list(dict.fromkeys(hits))
 
 
 def find_injection(text: str) -> List[str]:

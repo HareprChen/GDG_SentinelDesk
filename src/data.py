@@ -1,11 +1,13 @@
-"""STUB data module. Owner: Stream 1 (Data & Evaluation). Issues: #3, #5. Interface: #2.
+"""Data and split interfaces. Owner: Stream 1 (Data & Evaluation). Issues: #3, #5. Interface: #2.
 produced-by: architect-worker | issue: #2 | date: 2026-11-21
-Stream 1 replaces the STUB parts. clean() and ticket_text() are real enough to keep.
 """
 import re
+import json
+from pathlib import Path
 from typing import Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple
 
 from .interfaces import (STATUS_ESCALATE, EscalationShare, PipelineResult)
+from .sentineldesk import leakage, split
 
 # The dataset's scrub placeholders, found by scanning data/raw/tickets.csv (subject, body, answer).
 # Matched case-insensitively. Left alone on purpose: template slots such as <tool1>, <signature>.
@@ -35,23 +37,103 @@ def ticket_text(subject: Optional[str], body: Optional[str]) -> str:
 
 
 def load_split() -> Tuple[List[dict], List[dict]]:
-    """STUB (Stream 1). Returns (kb_train, holdout) as lists of dicts, built from
-    data/raw/tickets.csv: shuffle with random_state=42, then 80/20 (brief snippet); ids
-    f"TKT-{i:05d}", i from 0 (TKT-00000), position in df.sample(frac=1.0,
-    random_state=42).reset_index(drop=True); split is iloc[:int(n*0.8)] / iloc[int(n*0.8):].
-    Ids reproduce only if the source rows are in the same order as the brief's HF dataset
-    (Tobi-Bueck/customer-support-tickets, train); see interfaces.md item 13 (open).
-    kb_train rows: ticket_id, subject, body, answer, type, queue, priority. Holdout rows handed to
-    inference: ticket_id, subject, body ONLY (no answer/type/queue/priority; NV1). Labels for scoring
-    come from a separate S1-only function, never from here. Real version may instead write
-    parquet/csv under git-ignored artifacts/ and return paths; S1 decides."""
-    raise NotImplementedError("STUB: Stream 1 implements load_split() (needs the raw csv + pandas)")
+    """Return kb_train records and holdout inference inputs without holdout labels.
+
+    The frozen split is created from the local raw CSV only when processed files are absent.
+    Holdout CSV parsing is restricted to ticket_id, subject and body; labels have a separate
+    loader used only in the score phase.
+    """
+    _ensure_split()
+    kb_train = split.PROCESSED_DIR / "kb_train.csv"
+    test = split.PROCESSED_DIR / "test.csv"
+    _validate_split(kb_train, test)
+
+    import pandas as pd
+
+    train_df = pd.read_csv(kb_train)
+    test_df = leakage.load_test_inference_only(test)
+    holdout = test_df.to_dict(orient="records")
+    if any(set(row) != {"ticket_id", "subject", "body"} for row in holdout):
+        raise ValueError("holdout inference rows must contain only ticket_id, subject and body")
+    return train_df.to_dict(orient="records"), holdout
 
 
 def split_hash() -> str:
-    """STUB (Stream 1). Stable hex digest of the ordered kb_train and holdout id lists, so any
-    artifact (index, model) can record which split it was built on (NV1)."""
-    raise NotImplementedError("STUB: Stream 1 implements split_hash()")
+    """Return the manifest-verified hash of the ordered train/holdout ticket ids."""
+    _ensure_split()
+    train_path = split.PROCESSED_DIR / "kb_train.csv"
+    test_path = split.PROCESSED_DIR / "test.csv"
+    _validate_split(train_path, test_path)
+
+    import pandas as pd
+
+    train_ids = pd.read_csv(train_path, usecols=["ticket_id"])
+    test_ids = pd.read_csv(test_path, usecols=["ticket_id"])
+    digest = split.split_hash(train_ids, test_ids)
+    manifest = _read_manifest()
+    if digest != manifest.get("split_hash_sha256"):
+        raise ValueError("split files do not match split_manifest.json (split hash mismatch)")
+    return digest
+
+
+def load_holdout_labels() -> List[dict]:
+    """Load holdout labels for evaluation scoring only, after predictions are written.
+
+    Inference code must use load_split(), whose holdout records never include these columns.
+    """
+    _ensure_split()
+    path = split.PROCESSED_DIR / "test.csv"
+    _validate_split(split.PROCESSED_DIR / "kb_train.csv", path)
+    import pandas as pd
+
+    labels = pd.read_csv(path, usecols=["ticket_id", "type", "queue", "priority"])
+    return labels.to_dict(orient="records")
+
+
+def _ensure_split() -> None:
+    """Create missing processed split files from the local source dataset."""
+    processed = split.PROCESSED_DIR
+    needed = (processed / "kb_train.csv", processed / "test.csv",
+              processed / "split_manifest.json")
+    if all(path.is_file() for path in needed):
+        return
+    raw = split.load_raw()
+    kb_train_df, test_df = split.make_split(raw)
+    split.save_split(kb_train_df, test_df, out_dir=processed)
+
+
+def _read_manifest() -> dict:
+    path = split.PROCESSED_DIR / "split_manifest.json"
+    if not path.is_file():
+        raise FileNotFoundError("split manifest is missing: %s" % path)
+    with path.open(encoding="utf-8") as manifest_file:
+        return json.load(manifest_file)
+
+
+def _validate_split(kb_train_path: Path, test_path: Path) -> None:
+    """Check ID uniqueness/disjointness and manifest dimensions without reading holdout labels."""
+    import pandas as pd
+
+    train_ids = pd.read_csv(kb_train_path, usecols=["ticket_id"])["ticket_id"]
+    test_ids = pd.read_csv(test_path, usecols=["ticket_id"])["ticket_id"]
+    if train_ids.isna().any() or test_ids.isna().any():
+        raise ValueError("split contains missing ticket ids")
+    train_ids = train_ids.astype(str)
+    test_ids = test_ids.astype(str)
+    if train_ids.duplicated().any() or test_ids.duplicated().any():
+        raise ValueError("split contains duplicate ticket ids")
+    overlap = set(train_ids) & set(test_ids)
+    if overlap:
+        raise ValueError("train and holdout ids overlap: %s" % sorted(overlap)[:5])
+    manifest = _read_manifest()
+    if len(train_ids) != manifest.get("kb_train_rows") or len(test_ids) != manifest.get("test_rows"):
+        raise ValueError("split files do not match split_manifest.json row counts")
+    digest = split.split_hash(
+        pd.DataFrame({"ticket_id": train_ids}),
+        pd.DataFrame({"ticket_id": test_ids}),
+    )
+    if digest != manifest.get("split_hash_sha256"):
+        raise ValueError("split files do not match split_manifest.json (split hash mismatch)")
 
 
 def escalation_share(results: Sequence[PipelineResult], scope: str = "session",
@@ -73,11 +155,16 @@ def escalation_share(results: Sequence[PipelineResult], scope: str = "session",
 
 
 def kb_train_ids() -> FrozenSet[str]:
-    """STUB: Stream 1 returns the real kb_train ids (TKT-xxxxx). Fake ids here."""
-    return frozenset("TKT-%05d" % i for i in range(1, 4))
+    """Return the frozen kb_train ticket ids (never includes holdout ids)."""
+    _ensure_split()
+    _validate_split(split.PROCESSED_DIR / "kb_train.csv", split.PROCESSED_DIR / "test.csv")
+    import pandas as pd
+
+    ids = pd.read_csv(split.PROCESSED_DIR / "kb_train.csv", usecols=["ticket_id"])
+    return frozenset(ids["ticket_id"].dropna().astype(str))
 
 
 def assert_index_ids_subset(index_ids: Iterable[str]) -> None:
-    """Raise AssertionError if any id is not in kb_train (NV1, FR-R2)."""
+    """Raise AssertionError if any index id is not in the frozen kb_train set (NV1, FR-R2)."""
     extra = set(index_ids) - set(kb_train_ids())
     assert not extra, "index contains non-kb_train ids: %s" % sorted(extra)[:5]

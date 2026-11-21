@@ -1,0 +1,114 @@
+"""Pure helpers for the Streamlit console."""
+
+import json
+from pathlib import Path
+from typing import Dict, Iterable, Optional
+
+from . import data
+from .interfaces import NO_SUBJECT, PipelineResult, STATUS_ESCALATE
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+HOLDOUT_REPORT = REPO_ROOT / "artifacts" / "eval" / "report.json"
+TYPE_OPTIONS = ("Incident", "Request", "Problem", "Change")
+PRIORITY_OPTIONS = ("high", "medium", "low")
+QUEUE_OPTIONS = (
+    "Technical Support", "Product Support", "Billing and Payments", "Customer Service",
+    "IT Support", "Sales and Pre-Sales", "Returns and Exchanges",
+    "Service Outages and Maintenance", "Human Resources", "General Inquiry",
+)
+
+
+def display_subject(subject: Optional[str]) -> str:
+    """Return the subject label shown to console users."""
+    if not isinstance(subject, str) or not subject.strip():
+        return NO_SUBJECT
+    return subject.strip()
+
+
+def ticket_summary(result: PipelineResult, overrides: Optional[Dict[str, str]] = None) -> dict:
+    """Build a stable view model containing all per-ticket console fields."""
+    triage = result.triage
+    retrieval = result.retrieval
+    draft = result.draft
+    overrides = overrides or {}
+    return {
+        "subject": result.subject_display,
+        "status": result.gate.status,
+        "reasons": [
+            {"code": reason.code, "message": reason.message}
+            for reason in result.gate.reasons
+        ],
+        "draft": draft.draft if draft else None,
+        "cited_ids": draft.cited_ids if draft else [],
+        "draft_note": result.draft_note,
+        "type": overrides.get("type") or (triage.type if triage else None),
+        "queue": overrides.get("queue") or (triage.queue if triage else None),
+        "priority": overrides.get("priority") or (triage.priority if triage else None),
+        "predicted": {
+            "type": triage.type if triage else None,
+            "queue": triage.queue if triage else None,
+            "priority": triage.priority if triage else None,
+        },
+        "overrides": {
+            key: value for key, value in overrides.items()
+            if triage and value and value != getattr(triage, key)
+        },
+        "confidence": {
+            "type": triage.conf_type,
+            "queue": triage.conf_queue,
+            "priority": triage.conf_priority,
+            "overall": triage.conf_overall,
+        } if triage else {},
+        "language": triage.language if triage else None,
+        "precedents": [
+            {
+                "ticket_id": precedent.ticket_id,
+                "similarity": precedent.similarity,
+                "snippet": precedent.snippet,
+            }
+            for precedent in retrieval.results
+        ] if retrieval else [],
+        "latency_ms": result.total_ms,
+        "timings_ms": result.timings_ms,
+        "caveat": result.caveat,
+    }
+
+
+def session_escalation_summary(results: Iterable[PipelineResult]) -> dict:
+    """Compute ephemeral session share and escalated ticket counts by reason and queue."""
+    results = list(results)
+    share = data.escalation_share(results, scope="session", label_basis="predicted")
+    groups = {}
+    for result in results:
+        if result.gate.status != STATUS_ESCALATE:
+            continue
+        queue = result.triage.queue if result.triage else "Unavailable"
+        for reason in {item.code for item in result.gate.reasons}:
+            key = (reason, queue)
+            groups[key] = groups.get(key, 0) + 1
+    return {
+        "n_tickets": share.n_tickets,
+        "n_escalated": share.n_escalated,
+        "share": share.share,
+        "share_by_reason": share.share_by_reason,
+        "groups": [
+            {"reason": reason, "queue": queue, "count": count}
+            for (reason, queue), count in sorted(groups.items())
+        ],
+    }
+
+
+def load_holdout_escalation_summary(path: Path = HOLDOUT_REPORT) -> Optional[dict]:
+    """Read holdout shares from a completed, scored eval report; never scores labels here."""
+    if not path.is_file():
+        return None
+    with path.open(encoding="utf-8") as report_file:
+        report = json.load(report_file)
+    escalation = report["escalation_share"]
+    predicted = escalation["predicted"]
+    return {
+        "n_tickets": report["n"],
+        "share": predicted["share"],
+        "share_by_reason": predicted["by_rule"],
+        "true_gr1_share": escalation["true_gr1_share"],
+    }

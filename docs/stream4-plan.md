@@ -300,17 +300,19 @@ About 130 Gemini calls in total (≈ $0.40, estimate). **Tell the owner before r
 
 ## 9. Success metrics
 
-| Metric | Bar (proposed) | PRD |
-|---|---|---|
-| Auto-drafts citing ≥ 1 real, retrieved id | 100% | G3 |
-| Unsupported claims in auto-drafts (adversarial + ordinary) | 0 | G4 |
-| Bad hand-made drafts rejected | 100% | G4 |
-| Good drafts falsely rejected | ≤ 10% | G4 |
-| Placeholders leaked, over 100 outputs | 0 | G7 |
-| Reply language matches detected language (en and de separately) | ≥ 95% | G5 |
-| Generation latency p95 | < 6 s | G6 |
-| Validator latency | < 10 ms | — |
-| Share of drafts withheld (GR5), reported | report only | G9 |
+| Metric | Bar (proposed) | PRD | Reported by (proposed on #43) |
+|---|---|---|---|
+| Auto-drafts citing ≥ 1 real, retrieved id | 100% | G3 | Stream 6 (EV4 live pass) |
+| Unsupported claims in auto-drafts (adversarial + ordinary) | 0 | G4 | Stream 6 (EV4 live pass) |
+| Bad hand-made drafts rejected | 100% | G4 | Stream 4 (component test) |
+| Good drafts falsely rejected | ≤ 10% | G4 | Stream 4 (component test) |
+| Placeholders leaked, over 100 outputs | 0 | G7 | Stream 6 (EV4 live pass) |
+| Reply language matches detected language (en and de separately) | ≥ 95% | G5 | Stream 6 (EV4 live pass) |
+| Generation latency p95 | < 6 s | G6 | Stream 6 (EV4 live pass) |
+| Validator latency | < 10 ms | — | Stream 4 (component test) |
+| Share of drafts withheld (GR5), reported | report only | G9 | Stream 6 (headline metric) |
+
+Stream 6 (End-of-pipeline Evaluation, PRD section 7.6) reports the system-level numbers through `TriagePipeline.run()`; the builders of a step never score their own step. Stream 4 keeps its component tests (validator unit tests, the hand-made bad/good draft check, `eval/eval_judge.py`) and the adversarial set, which Stream 6 reuses read-only. This split is proposed on issue #43 and waits for Stream 6's confirmation.
 
 Expect most honest drafts to be short "acknowledge + ask for details" replies: 44% of past answers ask for details and 36% say "call us". This is correct behaviour; present it as such in the demo.
 

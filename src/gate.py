@@ -14,16 +14,18 @@ from typing import Iterable, List, Optional
 
 from .data import clean
 from .interfaces import (GR1, GR2, GR3, GR4, GR5, GR6, GR8, OUTCOME_MODEL_UNAVAILABLE,
-                         OUTCOME_OK, OUTCOME_VALIDATION_FAILED, STATUS_AUTO, STATUS_ESCALATE,
-                         DraftResult, GateDecision, Reason, RetrievalResult, Thresholds, Ticket,
-                         TriageResult)
+                         OUTCOME_NEEDS_DETAILS, OUTCOME_NOT_COVERED, OUTCOME_OK,
+                         OUTCOME_VALIDATION_FAILED, STATUS_AUTO, STATUS_ESCALATE, DraftResult,
+                         GateDecision, Reason, RetrievalResult, Thresholds, Ticket, TriageResult)
 
 # ---- Thresholds (PLACEHOLDERS until #3 + kb_train CV; FR-E5) ---------------------------------
 CONF_FLOOR = 0.45       # GR2: conf_overall below this escalates. From PLAN R2, not tuned.
 RETRIEVAL_FLOOR = 0.35  # GR3: top similarity below this escalates. From PLAN R3, not tuned.
 GR1_FLOOR = 0.5         # GR1: p_high AND p_incident at or above this escalates. Not tuned.
 MIN_TEXT_WORDS = 5      # GR6: cleaned subject + body together, fewer words is "too thin".
-_OUTCOMES = (OUTCOME_OK, OUTCOME_MODEL_UNAVAILABLE, OUTCOME_VALIDATION_FAILED)
+MIN_PRECEDENTS = 3      # GR3 / FR-R1: fewer usable precedents than this = "no close precedent".
+_OUTCOMES = (OUTCOME_OK, OUTCOME_MODEL_UNAVAILABLE, OUTCOME_VALIDATION_FAILED,
+             OUTCOME_NEEDS_DETAILS, OUTCOME_NOT_COVERED)
 
 # Fixed rule order (FR-E1): rules computed in gate(), then detector reasons, then finalize's.
 RULE_ORDER = (GR1, GR2, GR3, GR6, GR4, GR8, GR5)
@@ -78,13 +80,16 @@ def rule_gr2(tri: TriageResult, tau: float) -> Optional[Reason]:
 
 
 def rule_gr3(ret: RetrievalResult, tau: float) -> Optional[Reason]:
-    """No close precedent: Stream 3's own flag, or top similarity below our floor."""
-    top = ret.results[0].similarity if ret.results else 0.0
-    if not _finite(top):
-        top = 0.0
-    if ret.gr3 or top < tau:
-        return Reason(GR3, ret.gr3_reason or
-                      "No close past ticket (best match %.2f): not auto-drafting" % top)
+    """No close precedent (PRD GR3, FR-R1): Stream 3's own flag, or fewer than MIN_PRECEDENTS
+    results clear our similarity floor. NaN similarity counts as 0."""
+    if ret.gr3:
+        return Reason(GR3, ret.gr3_reason or "No close past ticket: not auto-drafting")
+    sims = [p.similarity if _finite(p.similarity) else 0.0 for p in ret.results]
+    usable = sum(1 for s in sims if s >= tau)
+    if usable < MIN_PRECEDENTS:
+        top = max(sims) if sims else 0.0
+        return Reason(GR3, "Only %d close past ticket%s (need %d; best match %.2f): not auto-drafting"
+                      % (usable, "" if usable == 1 else "s", MIN_PRECEDENTS, top))
     return None
 
 
@@ -121,7 +126,9 @@ def gate(ticket: Ticket, triage: TriageResult, retrieval: RetrievalResult,
     th = thresholds or Thresholds()
     tau_c = CONF_FLOOR if th.tau_confidence is None else th.tau_confidence
     tau_r = RETRIEVAL_FLOOR if th.tau_retrieval is None else th.tau_retrieval
-    tau_1 = GR1_FLOOR if th.tau_gr1 is None else th.tau_gr1
+    # A slider may make GR1 stricter (lower floor, more escalations) but never softer: the brief's
+    # mandatory rule cannot be switched off from the console (NV8, FR-E3).
+    tau_1 = GR1_FLOOR if th.tau_gr1 is None else min(th.tau_gr1, GR1_FLOOR)
     found = [rule_gr1(triage, tau_1), rule_gr2(triage, tau_c), rule_gr3(retrieval, tau_r),
              rule_gr6(ticket)]
     found.extend(extra_reasons or ())
@@ -135,12 +142,12 @@ def _gr5_message(draft: DraftResult, retrieval: Optional[RetrievalResult],
         return "Draft failed validation twice: written reply withheld"
     if draft.outcome not in _OUTCOMES:
         return "Unknown draft outcome: written reply withheld"
-    if draft.outcome != OUTCOME_OK:
-        return None  # model_unavailable: not an escalation (FR-C7)
+    if draft.outcome not in (OUTCOME_OK, OUTCOME_NEEDS_DETAILS):
+        return None  # model_unavailable (FR-C7); not_covered is handled with GR4 in finalize()
     sims = {p.ticket_id: p.similarity for p in retrieval.results} if retrieval else {}
     if not draft.valid or draft.draft is None:
         return "Draft not validated: written reply withheld"
-    if not draft.cited_ids:
+    if not draft.cited_ids and draft.outcome == OUTCOME_OK:  # S4-D3: needs_details may cite none
         return "Draft cites no ticket: written reply withheld"
     if not set(draft.cited_ids) <= set(sims):
         return "Draft cites a ticket that was not retrieved: written reply withheld"
@@ -157,7 +164,10 @@ def finalize(decision: GateDecision, draft: Optional[DraftResult],
     provably good: validation_failed; unknown outcome; outcome ok but not valid or no text; no
     citation; a cited id not retrieved (NV6); a cited id below the retrieval floor (G3c).
     Also keeps any GR-coded reason the generator attached. Never reads the draft text, so an
-    LLM writing "no escalation needed" changes nothing. model_unavailable adds nothing (FR-C7)."""
+    LLM writing "no escalation needed" changes nothing. model_unavailable adds nothing (FR-C7).
+    Stream 4 decision S4-D3: 'needs_details' gets the same checks as 'ok' except that citing no
+    ticket is allowed (any id it does cite is still checked); 'not_covered' always escalates
+    (GR4, added here if the generator did not attach a GR reason)."""
     added: List[Reason] = []
     if draft is not None:
         th = thresholds or Thresholds()
@@ -166,6 +176,10 @@ def finalize(decision: GateDecision, draft: Optional[DraftResult],
         if msg:
             added.append(Reason(GR5, msg))
         added.extend(draft.reasons or ())
+        if draft.outcome == OUTCOME_NOT_COVERED and \
+                not any(is_escalation_code(r.code) for r in draft.reasons or ()) and \
+                GR4 not in {r.code for r in decision.reasons}:
+            added.append(Reason(GR4, "Past answers don't cover this request: human needed"))
     reasons = _ordered(list(decision.reasons) + added)
     for r in decision.reasons:  # belt and braces: never lose an incoming reason
         if r not in reasons:

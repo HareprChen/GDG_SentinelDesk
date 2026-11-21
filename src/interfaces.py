@@ -25,6 +25,10 @@ GR1, GR2, GR3, GR4, GR5, GR6, GR7, GR8 = (
 OUTCOME_OK = "ok"
 OUTCOME_MODEL_UNAVAILABLE = "model_unavailable"   # LLM down/slow: NOT an escalation (FR-C7)
 OUTCOME_VALIDATION_FAILED = "validation_failed"   # failed after retry: becomes GR5
+OUTCOME_NEEDS_DETAILS = "needs_details"   # S4-D3: vague ticket, valid ask-for-details draft
+                                          # (console label "Needs more info"; may cite nothing)
+OUTCOME_NOT_COVERED = "not_covered"       # S4-D3: clear ticket, past answers don't cover it:
+                                          # no draft, generator attaches GR4 (escalation)
 
 
 @dataclass(frozen=True)
@@ -53,6 +57,8 @@ class TriageResult:
     language_conf: float   # 0..1
     p_high: float          # REQUIRED: calibrated P(priority == high), used by GR1
     p_incident: float      # REQUIRED: calibrated P(type == Incident), used by GR1
+    language_ms: float = field(default=0.0, compare=False)
+    classify_ms: float = field(default=0.0, compare=False)
 
 
 @dataclass(frozen=True)
@@ -94,6 +100,13 @@ class DraftResult:
     outcome: str               # OUTCOME_*
     attempts: int              # validator attempts used (GR5 = 2 failures)
     reasons: List[Reason] = field(default_factory=list)  # GR-coded ones can only ADD escalation
+    validation_ms: float = field(default=0.0, compare=False)  # cumulative across attempts
+    # "Needs review" (issue #2): on GR5 only, the last rejected draft and its validator errors,
+    # for the console to show under the Escalate badge. `draft` stays None, so the ticket still
+    # counts as "no draft shown" (Stream 6 invariant `escalated_draft`, Q20). None when the
+    # rejected draft echoed injection text (V12) or contained personal data (V13).
+    rejected_draft: Optional[str] = None
+    rejected_errors: List[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -117,7 +130,7 @@ class PipelineResult:
     gate: GateDecision                  # FINAL decision (after finalize)
     draft: Optional[DraftResult]        # None if escalated before drafting, or on error
     draft_note: Optional[str]           # why no draft, e.g. "No draft available: model unavailable"
-    timings_ms: Dict[str, float]        # per step: clean, triage, retrieve, gate, draft, finalize
+    timings_ms: Dict[str, float]        # clean, language, classify, retrieve, gate, draft, validate, finalize
     total_ms: float                     # end-to-end latency
     caveat: str = CAVEAT
 

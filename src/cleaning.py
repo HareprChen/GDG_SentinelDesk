@@ -6,11 +6,14 @@ import dataclasses
 import re
 from typing import Optional
 
+from .data import SCRUB_TOKENS
 from .interfaces import Precedent
 
-# Scrub tokens from the dataset (47% of answers) plus HTML line breaks.
+# Scrub tokens: the ONE shared list in data.SCRUB_TOKENS (Stream 1, incl. German ones such as
+# <Tel-Nummer>, <Kontonummer>) plus <address>, [Name] and HTML line breaks (issue #41).
 _SCRUB_RE = re.compile(
-    r"<\s*(?:name|tel_num|acc_num|email|address)\s*>|\[\s*name\s*\]|<\s*br\s*/?\s*>", re.I)
+    r"<\s*(?:%s)\s*>|\[\s*name\s*\]|<\s*/?\s*br\s*/?\s*>"
+    % "|".join(re.escape(t) for t in SCRUB_TOKENS + ("address",)), re.I)
 _LITERAL_NL = "\\n"          # the two characters backslash + n
 _SPACES_RE = re.compile(r"[ \t]+")
 _SPACE_BEFORE_PUNCT_RE = re.compile(r"[ \t]+([,.;:!?])")

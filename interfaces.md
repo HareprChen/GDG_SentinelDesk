@@ -36,7 +36,7 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 | `clean(text: Optional[str]) -> str` | S1 `src/data.py` | all | FR-R3, NV7, G7 |
 | `ticket_text(subject: Optional[str], body: Optional[str]) -> str` | S1 `src/data.py` | S2, S3, S4, S5 | NFR-5 |
 | `kb_train_ids() -> FrozenSet[str]`, `assert_index_ids_subset(ids) -> None` | S1 `src/data.py` | S3 | FR-R2, NV1, G8 |
-| `load_split() -> Tuple[List[dict], List[dict]]` = (kb_train, holdout), `split_hash() -> str` | S1 `src/data.py` (STUB raises NotImplementedError) | S2, S3, S5 | NFR-1, NV1, FR-R2 |
+| `load_split() -> Tuple[List[dict], List[dict]]` = (kb_train, holdout), `split_hash() -> str`, `load_holdout_labels() -> List[dict]` | S1 `src/data.py` | S2, S3, S5; labels used by evaluation scoring only | NFR-1, NV1, FR-R2 |
 | `escalation_share(results, scope="session", label_basis="predicted") -> EscalationShare` | S1 `src/data.py` | S5 (display) | FR-C6, FR-E2, RC8 |
 | `triage(subject, body) -> TriageResult` | S2 `src/triage.py` | S4, S5 | FR-T1, FR-T2, FR-G4, NFR-4, NFR-5 |
 | `detect_language(text) -> Tuple[str, float]` | S2 `src/triage.py` | triage (internal), S4 | FR-G4, NFR-4 |
@@ -57,20 +57,22 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 - **Thresholds** `tau_confidence`, `tau_retrieval`, `tau_gr1` (None = module default; for console sliders).
 - **EscalationShare** `scope` ("holdout"|"session"), `label_basis` ("predicted"|"true"), `n_tickets`, `n_escalated`, `share` (0..1), `share_by_reason` (GR code -> share; reasons can overlap). Owner S1 computes via `data.escalation_share`; S5 displays (FR-C6, FR-E2). It is a separate accessor, not a `PipelineResult` field, because `PipelineResult` is one ticket. The "true" basis (GR1 re-run on true labels, holdout only) is S1's to implement (RC8).
 - **GateDecision** `status` ("Auto-Draft Ready" | "Escalate"), `reasons: List[Reason]` (empty iff Auto-Draft Ready).
-- **DraftResult** `draft: Optional[str]`, `language`, `cited_ids`, `claims`, `valid`, `outcome` ("ok" | "model_unavailable" | "validation_failed"), `attempts`, `reasons`.
+- **DraftResult** `draft: Optional[str]`, `language`, `cited_ids`, `claims`, `valid`, `outcome` ("ok" | "needs_details" | "not_covered" | "model_unavailable" | "validation_failed"), `attempts`, `reasons`. `needs_details` = vague ticket, the draft asks for specific details, console label "Needs more info" (may cite no ticket). `not_covered` = clear ticket that past answers don't cover: no draft, reason GR4, escalates (Stream 4 decision S4-D3). On `validation_failed` (GR5) only, `rejected_draft` holds the last rejected draft and `rejected_errors` its validator errors, for the console to show under the Escalate badge with a "Needs review" tag (issue #2). `draft` stays None, so the ticket still counts as "no draft shown". `rejected_draft` is None when the rejected draft failed V12 (echoed injection) or V13 (personal data).
 - **PipelineResult** `ticket`, `subject_display` ("(no subject)" when blank), `triage`, `retrieval`, `gate` (final), `draft`, `draft_note` (why no draft), `timings_ms` per step, `total_ms`, `caveat`, `to_dict()`. Covers every console field in the brief.
 
 ### Split (Stream 1)
-- `load_split()` returns `(kb_train, holdout)`: lists of dicts built from `data/raw/tickets.csv`. Shuffle: `df.sample(frac=1.0, random_state=42).reset_index(drop=True)`; split `iloc[:int(n*0.8)]` = kb_train, the rest = holdout. Ids `f"TKT-{i:05d}"`, `i` from 0 (first id `TKT-00000`) over the shuffled frame. Ids reproduce only if the source rows are in the same order as the brief's HF dataset (Tobi-Bueck/customer-support-tickets, train); this depends on the open data-source decision (item 13). Option: S1 may write files under git-ignored `artifacts/` and return paths instead.
+- `load_split()` returns `(kb_train, holdout)`: lists of dicts built from `data/processed/kb_train.csv` and an inference-only read of `data/processed/test.csv`. If the processed files are missing, the split is generated from the local raw CSV, or Hugging Face when allowed. Shuffle: `df.sample(frac=1.0, random_state=42).reset_index(drop=True)`; split `iloc[:int(n*0.8)]` = kb_train, the rest = holdout. Ids `f"TKT-{i:05d}"`, `i` from 0 (first id `TKT-00000`) over the shuffled frame. The source order must match before ids can be compared with the brief.
 - kb_train rows: `ticket_id, subject, body, answer, type, queue, priority`. Holdout rows handed to inference: `ticket_id, subject, body` ONLY. No answer, type, queue or priority column (NV1). Labels for scoring come from an S1-only function, never from `load_split`.
-- `split_hash()` returns a stable hex digest of the ordered id lists; artifacts (index, model) record it.
-- Stub raises `NotImplementedError` (the real version needs pandas or the csv module; no dependency added here).
+- `load_holdout_labels()` is only for the evaluation score phase and reads `ticket_id, type, queue, priority`; it does not read holdout answers.
+- `split_hash()` returns the manifest-verified SHA-256 digest of ordered train and holdout ids; artifacts (index, model) record it. File counts, unique ids, train/holdout disjointness and manifest hash are checked when the split is loaded.
+- **Source (settled, item 13):** `data/raw/tickets.csv` is `aa_dataset-tickets-multi-lang-5-2-50-version.csv` from the HF repo, 28,587 rows. `split.load_raw()` downloads only that file. Ticket ids therefore differ from a team that ran the brief's `load_dataset()` snippet unchanged (61,765 rows across three CSVs); say so in the README.
+- Split loading uses pandas and the repository's existing split/manifest helpers.
 
 ### Error behaviour
 - Non-str subject or body (None, or float NaN as pandas gives for empty cells) counts as empty: `clean` returns `""`, `pipeline.run` never raises. On GR7 the reasons already collected are kept and GR7 is appended (FR-E1).
 - Subject `None`/`""`/whitespace and body `None`/`""` never crash any function. Empty body leads to GR6 (and usually GR3).
 - Stream functions (`triage`, `retrieve`, `draft`) may raise on a real internal error. Only `pipeline.run` catches (GR7). `pipeline.run` never raises.
-- `draft` never raises for an LLM outage. It returns `outcome="model_unavailable"` with `draft=None`, or (Stream 4 proposal D1-b, default) a fact-free cited template draft with informational reason `FALLBACK`. That is NOT an escalation: badge, triage and precedents still show with "No draft available" (FR-C7).
+- `draft` never raises for an LLM outage. It returns `outcome="model_unavailable"`, `draft=None` and informational reason `MODEL_DOWN` ("write the reply yourself"). That is NOT an escalation: badge, triage and precedents still show with "No draft available" (FR-C7). The console offers a button "Insert ask-for-details template" that inserts `generator.ask_details_template(language)` (fixed, fact-free, en/de) for the agent to edit (Stream 4 decision S4-D1).
 - `draft` retries validation once. If it still fails it returns `outcome="validation_failed"`, `attempts=2`; `finalize` turns that into GR5.
 - The validator rejects; it never silently edits (FR-V1).
 
@@ -108,10 +110,10 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 7. **Language.** PLAN does it in preprocess; first_prompt puts language fields in `triage()`. Here it is in `triage()` output, plus `"unknown"` and `language_override` (new).
 8. **Thresholds.** PLAN hard-codes 0.45 and 0.35; PRD/first_prompt say set by CV on kb_train. Here: constants marked PLACEHOLDER.
 9. **GR3 definition.** PLAN: top-1 cosine < 0.35. PRD: below floor or fewer than 3 usable precedents. Retriever owns the PRD form; gate adds the cosine check.
-10. **Model-down.** PRD FR-C7: badge and precedents show, no escalation. PLAN: template fallback inside the generator. Here: both allowed; `outcome="model_unavailable"` is not an escalation.
+10. **Model-down.** PRD FR-C7: badge and precedents show, no escalation. PLAN: template fallback inside the generator. Here (Stream 4 decision S4-D1): no auto-filled draft; `outcome="model_unavailable"` is not an escalation; the console offers `ask_details_template()` behind a button.
 11. **Escalated tickets get no draft** (PLAN flow; PRD FR-C5 only needs the reason shown). Open: should the console offer a draft anyway?
 12. **PII mask.** PLAN: in the generator, in MVP. PRD: bonus SC7 / Q10. Not an interface; internal to Stream 4.
-13. **Data source.** PLAN loads from Hugging Face in `data.py`; first_prompt reads `data/raw/tickets.csv` (28,587 rows, not ~61.8k). Not an interface; Stream 1 settles.
+13. **Data source.** Settled: the single HF file `aa_dataset-tickets-multi-lang-5-2-50-version.csv` (28,587 rows), not the 61,765-row `load_dataset()` train split. See `split.HF_FILE`.
 14. **Module layout.** PLAN fixes six modules; first_prompt does not. Here: PLAN's layout, as stubs.
 
 ## Replacing a stub
