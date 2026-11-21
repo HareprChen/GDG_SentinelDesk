@@ -1,6 +1,10 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from src.console import display_subject, ticket_summary
+from src.console import (display_subject, load_holdout_escalation_summary,
+                         session_escalation_summary, ticket_summary)
 from src.interfaces import NO_SUBJECT
 from src.pipeline import run
 
@@ -23,12 +27,66 @@ class TestConsole(unittest.TestCase):
         self.assertIsInstance(view["caveat"], str)
         self.assertEqual(set(view["confidence"]), {"type", "queue", "priority", "overall"})
         self.assertGreaterEqual(view["latency_ms"], 0)
-        self.assertIsInstance(view["timings_ms"], dict)
+        self.assertEqual(set(view["timings_ms"]), {
+            "clean", "language", "classify", "retrieve", "gate", "draft", "validate", "finalize"})
+        self.assertTrue(all(value >= 0 for value in view["timings_ms"].values()))
         self.assertIsInstance(view["precedents"], list)
         self.assertIsInstance(view["cited_ids"], list)
         if view["precedents"]:
             self.assertEqual(
                 set(view["precedents"][0]), {"ticket_id", "similarity", "snippet"})
+
+    def test_operator_overrides_only_change_display_labels(self):
+        result = run("VPN", "The VPN has a total outage.")
+        view = ticket_summary(result, {
+            "type": "Request",
+            "queue": "IT Support",
+            "priority": "low",
+        })
+        self.assertEqual(view["type"], "Request")
+        self.assertEqual(view["queue"], "IT Support")
+        self.assertEqual(view["priority"], "low")
+        self.assertEqual(view["status"], result.gate.status)
+        self.assertEqual(view["overrides"], {
+            "type": "Request", "queue": "IT Support", "priority": "low"})
+
+    def test_session_escalation_share_and_groups(self):
+        results = [
+            run("VPN", "The VPN has a total outage."),
+            run("Login", "I cannot log in to the portal."),
+        ]
+        summary = session_escalation_summary(results)
+        self.assertEqual(summary["n_tickets"], 2)
+        self.assertEqual(summary["n_escalated"],
+                         sum(result.gate.status == "Escalate" for result in results))
+        self.assertEqual(sum(row["count"] for row in summary["groups"]),
+                         sum(len({reason.code for reason in result.gate.reasons})
+                             for result in results if result.gate.status == "Escalate"))
+        self.assertTrue(all({"reason", "queue", "count"} == set(row)
+                            for row in summary["groups"]))
+
+    def test_holdout_summary_reads_scored_report(self):
+        report = {
+            "n": 20,
+            "escalation_share": {
+                "predicted": {"share": 0.25, "by_rule": {"GR1": 0.2, "GR3": 0.05}},
+                "true_gr1_share": 0.15,
+            },
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            self.assertEqual(load_holdout_escalation_summary(path), {
+                "n_tickets": 20,
+                "share": 0.25,
+                "share_by_reason": {"GR1": 0.2, "GR3": 0.05},
+                "true_gr1_share": 0.15,
+            })
+
+    def test_holdout_summary_is_unavailable_without_scored_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "missing.json"
+            self.assertIsNone(load_holdout_escalation_summary(path))
 
 
 if __name__ == "__main__":

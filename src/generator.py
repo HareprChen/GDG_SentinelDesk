@@ -21,9 +21,10 @@ keep calling generator.gr4_unsupported_ask / generator.gr8_injection.
 """
 import json
 import os
+import time
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import data
+from . import data, offline
 from .cleaning import clean_draft, clean_precedent
 from .detectors import gr4_unsupported_ask, gr5_validator_failed_twice, gr8_injection  # noqa: F401
 from .interfaces import (GR4, GR5, LANG_DE, LANG_EN, NO_SUBJECT, OUTCOME_MODEL_UNAVAILABLE,
@@ -205,6 +206,8 @@ def call_llm(system: str, user: str) -> Dict[str, Any]:
 def gemini_json(system: str, user: str, schema: Dict[str, Any], temperature: float) -> Any:
     """One Gemini call with a JSON response schema; returns the decoded JSON (unchecked).
     Shared by the draft call and the promise judge (src/judge.py)."""
+    if offline.enabled():
+        raise LLMUnavailable("SENTINEL_OFFLINE is enabled; external model calls are disabled")
     _load_dotenv()
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
@@ -247,10 +250,10 @@ def ask_details_template(language: Optional[str]) -> str:
     return _ASK_DETAILS[_norm_lang(language)]
 
 
-def _model_down(lang: str, attempts: int, why: str) -> DraftResult:
+def _model_down(lang: str, attempts: int, why: str, validation_ms: float = 0.0) -> DraftResult:
     return DraftResult(None, lang, [], [], False, OUTCOME_MODEL_UNAVAILABLE, attempts,
                        [Reason("MODEL_DOWN", "Model unavailable (%s): write the reply yourself"
-                               % why)])
+                               % why)], validation_ms)
 
 
 # ---- PII mask (S4-9, optional, Agent C's module) -----------------------------------------------
@@ -286,10 +289,11 @@ def _apply_mask(ticket: Ticket, precedents: List[Precedent]) -> Tuple[Ticket, Li
 
 
 # ---- Main entry (S4-5 retry loop) --------------------------------------------------------------
-def _withheld(lang: str, errors: List[str], attempts: int, extra: str = "") -> DraftResult:
+def _withheld(lang: str, errors: List[str], attempts: int, extra: str = "",
+              validation_ms: float = 0.0) -> DraftResult:
     msg = "Draft withheld: " + ("; ".join(errors[:2]) if errors else "validation failed")
     return DraftResult(None, lang, [], [], False, OUTCOME_VALIDATION_FAILED, attempts,
-                       [Reason(GR5, msg + extra)])
+                       [Reason(GR5, msg + extra)], validation_ms)
 
 
 def draft(ticket: Ticket, precedents: List[Precedent], language: str) -> DraftResult:
@@ -308,6 +312,7 @@ def draft(ticket: Ticket, precedents: List[Precedent], language: str) -> DraftRe
     errors: List[str] = []
     unavailable: Optional[LLMUnavailable] = None
     attempts = failures = 0
+    validation_ms = 0.0
     for _ in range(MAX_ATTEMPTS):
         attempts += 1
         try:
@@ -324,7 +329,9 @@ def draft(ticket: Ticket, precedents: List[Precedent], language: str) -> DraftRe
                 return DraftResult(None, lang, [], [], False, OUTCOME_NOT_COVERED, attempts,
                                    [Reason(GR4, "Past answers don't cover this request: "
                                                 "human needed")])
+            validation_start = time.perf_counter()
             errors, notes = _check(out, cleaned, lang)
+            validation_ms += (time.perf_counter() - validation_start) * 1000
             if not errors:
                 text = clean_draft(validator.sanitize_for_display(out["draft"]))
                 needs = out["coverage"] == "needs_details"
@@ -333,15 +340,16 @@ def draft(ticket: Ticket, precedents: List[Precedent], language: str) -> DraftRe
                                         "Needs more info: the draft asks the customer for details"))
                 return DraftResult(text, lang, list(out["cited_ids"]),
                                    validator.extract_claims(text), True,
-                                   OUTCOME_NEEDS_DETAILS if needs else OUTCOME_OK, attempts, notes)
+                                   OUTCOME_NEEDS_DETAILS if needs else OUTCOME_OK, attempts, notes,
+                                   validation_ms)
         failures += 1
         user += ("\n\nYour previous draft was rejected: %s. Fix only these issues and return the "
                  "same JSON object." % "; ".join(errors))
 
     if failures >= MAX_ATTEMPTS:          # validator (or JSON) failed twice -> GR5
-        return _withheld(lang, errors, attempts)
+        return _withheld(lang, errors, attempts, validation_ms=validation_ms)
     # At least one attempt had no model answer: model outage, not GR5 (FR-C7, S4-D1).
-    return _model_down(lang, attempts, str(unavailable))
+    return _model_down(lang, attempts, str(unavailable), validation_ms)
 
 
 def _check(out: Dict[str, Any], precedents: List[Precedent], lang: str

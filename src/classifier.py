@@ -11,6 +11,7 @@ src/triage.py loads that file automatically when it exists.
 import csv
 import json
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence
@@ -71,17 +72,22 @@ class TriageModel:
         """One ticket -> TriageResult. Language comes from triage.detect_language (text only)."""
         from .triage import detect_language
         text = ticket_text(subject, body)
+        t = time.perf_counter()
+        lang, lang_conf = detect_language(text)
+        language_ms = (time.perf_counter() - t) * 1000
+        t = time.perf_counter()
         probs = {h: p[0] for h, p in self.predict_proba([text]).items()}
         best = {h: max(p.items(), key=lambda kv: kv[1]) for h, p in probs.items()}
         conf = {h: best[h][1] for h in HEADS}
-        lang, lang_conf = detect_language(text)
         return TriageResult(
             type=best["type"][0], queue=best["queue"][0], priority=best["priority"][0],
             conf_type=conf["type"], conf_queue=conf["queue"], conf_priority=conf["priority"],
             conf_overall=min(conf.values()),   # FR-T1: overall = min of the three heads
             language=lang, language_conf=lang_conf,
             p_high=probs["priority"].get(HIGH, 0.0),
-            p_incident=probs["type"].get(INCIDENT, 0.0))
+            p_incident=probs["type"].get(INCIDENT, 0.0),
+            language_ms=language_ms,
+            classify_ms=(time.perf_counter() - t) * 1000)
 
 
 def _labels(rows: List[dict], head: str) -> List[str]:

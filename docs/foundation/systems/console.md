@@ -4,7 +4,7 @@
 - **Owner:** S5 (Console, Integration & Demo)
 - **Keywords:** console, Streamlit, app, UI, operator, display, ticket_summary, display_subject, demo
 
-> **Skeleton plus results view (issues #23, #24; PRs #53, #55).** Renders a pasted ticket through the one pipeline. Two FR-C items are not shown yet (see Gotchas).
+> **Console and offline demo (issues #23, #24, #27; PRs #53, #55, #58).** Renders a pasted ticket through the one pipeline. FR-C8 clickable citations remain open (#33).
 
 ## Purpose
 
@@ -23,9 +23,9 @@ The operator console judges use in the live demo. `app.py` is the Streamlit page
 
 ## Gotchas
 
-- **Not shown yet** (PRD 7.5): escalation share (FR-C6, FR-E2; #26) and clickable citations (FR-C8; #33).
+- **Not shown yet** (PRD 7.5): clickable citations (FR-C8; #33).
 - Draft and reason text go through `st.write`. Streamlit renders Markdown but not raw HTML by default; keep `unsafe_allow_html` off, because judges may paste HTML.
-- `streamlit` is declared only as the `console` extra in `pyproject.toml`, not in `requirements.txt`. Add it pinned there (NFR-11) so `pip install -r requirements.txt` can run the demo.
+- Streamlit is pinned in both `requirements.txt` and the `console` extra. Install the requirements and run `SENTINEL_OFFLINE=1 streamlit run app.py` to cold-start without network access; if model/index artifacts are absent, the app uses explicit development fallbacks. Building and packaging the real artifacts remains dependent on #35.
 - The console must call the same `run` the evaluation uses. Never add a second code path here (NFR-14).
 - An empty body is stopped in the form with a warning, so the pipeline's GR6 path is not reachable from the UI. That's fine for operators; test GR6 through `run` directly.
 
