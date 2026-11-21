@@ -29,6 +29,7 @@ Writes a short grounded draft (en/de) from retrieved precedents, checks it with 
   - `needs_details`: the ticket is vague; the draft asks for specific details (V14), informational code `NEEDS_DETAILS`, console label "Needs more info". May cite no ticket (S4-D3).
   - `not_covered`: the ticket is clear but past answers don't cover it. Draft None, reason GR4: escalates (S4-D3). The model's text is never shown.
   - `validation_failed` (attempts=2, draft None, reason GR5): two attempts failed (validator, judge or JSON), or there was nothing to ground a draft on.
+    `rejected_draft` keeps the last rejected draft (cleaned for display) and `rejected_errors` its V-codes, so the console can show it under the Escalate badge with a "Needs review" tag (issue #2). It stays None when that draft failed V12 or V13 (`NEVER_SHOW_CHECKS`), or when no draft was ever validated. `draft` stays None, so Stream 6's `escalated_draft` invariant still holds.
   - `model_unavailable`: no key, no library, or a timeout. Draft None, code `MODEL_DOWN` ("write the reply yourself"); the console offers `ask_details_template(language)` behind a button (S4-D1). Never an escalation (FR-C7).
 - The detectors run before the gate and are passed in as `extra_reasons`.
 

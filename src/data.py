@@ -99,7 +99,30 @@ def _ensure_split() -> None:
         return
     raw = split.load_raw()
     kb_train_df, test_df = split.make_split(raw)
-    split.save_split(kb_train_df, test_df, out_dir=processed)
+    split.save_split(kb_train_df, test_df, out_dir=processed,
+                     source_sha256=split.CANONICAL_SHA256)  # load_raw() refuses anything else
+
+
+def _check_split_source(manifest: dict) -> None:
+    """Refuse any saved split that was not built from the canonical 28,587-row file.
+
+    The manifest must record source_sha256 == split.CANONICAL_SHA256. A manifest saved
+    before that field existed passes only if it is the canonical split (28,587 rows,
+    CANONICAL_SPLIT_HASH); the 61,765-row load_dataset() mix is always refused.
+    """
+    recorded = manifest.get("source_sha256")
+    if recorded == split.CANONICAL_SHA256:
+        return
+    if (recorded is None and manifest.get("total_rows") == split.CANONICAL_ROWS
+            and manifest.get("split_hash_sha256") == split.CANONICAL_SPLIT_HASH):
+        return  # saved before source_sha256 existed, but it is the canonical 28,587-row split
+    found = ("no source_sha256 and %s rows" % manifest.get("total_rows") if recorded is None
+             else "source_sha256 %s..." % str(recorded)[:12])
+    raise ValueError(
+        "saved split in %s was not built from %s (28,587 rows): manifest has %s. Only the "
+        "28,587-row dataset is accepted, not the 61,765-row mix. Delete %s and rerun "
+        "`python -m sentineldesk.split`; rebuild any index or model trained on the old split."
+        % (split.PROCESSED_DIR, split.HF_FILE, found, split.PROCESSED_DIR))
 
 
 def _read_manifest() -> dict:
@@ -126,6 +149,7 @@ def _validate_split(kb_train_path: Path, test_path: Path) -> None:
     if overlap:
         raise ValueError("train and holdout ids overlap: %s" % sorted(overlap)[:5])
     manifest = _read_manifest()
+    _check_split_source(manifest)
     if len(train_ids) != manifest.get("kb_train_rows") or len(test_ids) != manifest.get("test_rows"):
         raise ValueError("split files do not match split_manifest.json row counts")
     digest = split.split_hash(

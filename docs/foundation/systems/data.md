@@ -30,7 +30,8 @@ Cleans raw ticket text and joins subject and body the one agreed way. Owns the k
 - Leakage rule: `load_split()` never parses holdout answer/type/queue/priority columns. `load_holdout_labels()` is called only by evaluation scoring, after predictions exist (NV1, FR-R2).
 - Subject can be None, empty or whitespace; always go through `ticket_text`, never concatenate by hand.
 - The dataset `language` column is never used anywhere.
-- Independent follow-up: the available local dataset/split contains 61,765 rows while discovery analysis describes 28,587; reconcile source and row order separately before comparing metrics or ids with the brief.
+- Source is one file: `aa_dataset-tickets-multi-lang-5-2-50-version.csv` (28,587 rows, sha256 `f187c090…`, `split.HF_FILE`). `load_raw()` downloads only that file; never `load_dataset(HF_DATASET)`, whose train split joins all three repo CSVs (61,765 rows, incl. a German file with no answer/type, 5 priorities, 42 queues, and a 20k file repeating 8,395 bodies). `validate_raw()` rejects a cached mix; delete `data/raw/tickets.csv` and `data/processed/` and rerun.
+- **Only the 28,587-row file is accepted.** `split.load_raw()` refuses any raw CSV whose sha256 is not `CANONICAL_SHA256` (`require_canonical`), so the 61,765-row mix, the 20k file or an edited copy never produce a split. The manifest records `source_sha256`; every reader (`load_split`, `split_hash`, `kb_train_ids`, `load_holdout_labels`) refuses a saved split whose source is not the canonical file. Older manifests without the field pass only if they are the canonical 28,587-row split (`split.CANONICAL_SPLIT_HASH`). `split_hash` covers only the id sequence, which depends on the row count alone, so `source_sha256` is what identifies the file.
 
 ## Review flags
 

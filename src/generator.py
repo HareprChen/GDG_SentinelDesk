@@ -289,11 +289,31 @@ def _apply_mask(ticket: Ticket, precedents: List[Precedent]) -> Tuple[Ticket, Li
 
 
 # ---- Main entry (S4-5 retry loop) --------------------------------------------------------------
+# Validator checks whose failure means the rejected draft is never shown, not even for review:
+# V12 = it echoes injection text, V13 = it contains personal data. Showing that text is the harm.
+NEVER_SHOW_CHECKS = ("V12", "V13")
+
+
+def rejected_for_review(text: Optional[str], errors: List[str]) -> Optional[str]:
+    """The rejected draft as the console may show it under "Needs review", or None when it must
+    stay hidden (empty, or failed a NEVER_SHOW_CHECKS check). Issue #2."""
+    if not text or not text.strip():
+        return None
+    if any(e.startswith(NEVER_SHOW_CHECKS) for e in errors):
+        return None
+    from . import validator
+    return clean_draft(validator.sanitize_for_display(text)) or None
+
+
 def _withheld(lang: str, errors: List[str], attempts: int, extra: str = "",
-              validation_ms: float = 0.0) -> DraftResult:
+              validation_ms: float = 0.0, rejected: Optional[str] = None,
+              rejected_errors: Optional[List[str]] = None) -> DraftResult:
     msg = "Draft withheld: " + ("; ".join(errors[:2]) if errors else "validation failed")
+    rejected_errors = list(rejected_errors or [])
+    shown = rejected_for_review(rejected, rejected_errors)
     return DraftResult(None, lang, [], [], False, OUTCOME_VALIDATION_FAILED, attempts,
-                       [Reason(GR5, msg + extra)], validation_ms)
+                       [Reason(GR5, msg + extra)], validation_ms,
+                       rejected_draft=shown, rejected_errors=rejected_errors if shown else [])
 
 
 def draft(ticket: Ticket, precedents: List[Precedent], language: str) -> DraftResult:
@@ -313,6 +333,8 @@ def draft(ticket: Ticket, precedents: List[Precedent], language: str) -> DraftRe
     unavailable: Optional[LLMUnavailable] = None
     attempts = failures = 0
     validation_ms = 0.0
+    last_rejected: Optional[str] = None      # latest draft the checks rejected ("Needs review")
+    last_rejected_errors: List[str] = []
     for _ in range(MAX_ATTEMPTS):
         attempts += 1
         try:
@@ -342,12 +364,14 @@ def draft(ticket: Ticket, precedents: List[Precedent], language: str) -> DraftRe
                                    validator.extract_claims(text), True,
                                    OUTCOME_NEEDS_DETAILS if needs else OUTCOME_OK, attempts, notes,
                                    validation_ms)
+            last_rejected, last_rejected_errors = out["draft"], list(errors)
         failures += 1
         user += ("\n\nYour previous draft was rejected: %s. Fix only these issues and return the "
                  "same JSON object." % "; ".join(errors))
 
     if failures >= MAX_ATTEMPTS:          # validator (or JSON) failed twice -> GR5
-        return _withheld(lang, errors, attempts, validation_ms=validation_ms)
+        return _withheld(lang, errors, attempts, validation_ms=validation_ms,
+                         rejected=last_rejected, rejected_errors=last_rejected_errors)
     # At least one attempt had no model answer: model outage, not GR5 (FR-C7, S4-D1).
     return _model_down(lang, attempts, str(unavailable), validation_ms)
 
