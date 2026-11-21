@@ -9,6 +9,8 @@ scan-sources: []         # scan only: the files the draft was read from, as [REA
 
 # North Star: SentinelDesk
 
+> **DRAFT for team review. Nothing here is confirmed.** Every item is proposed until the team decides in the repo. The PRD is at `docs/draft_PRD.md`.
+
 <!-- Every agent reads this file before substantive work. Everything below was written by the AI
 worker and is proposed for team review. The owner has not written a who or thesis sentence of
 their own; only the two quotes in "Who it is for" are the owner's words, copied exactly from
@@ -147,4 +149,4 @@ When technical correctness and the North Star disagree, the North Star wins. Whe
 
 The only other honest option is to change the North Star on purpose, shown to the human as an explicit decision.
 
-Note: goals, non-goals and the stack line now live in docs/PRD.md for team review, not here. Any recall goal there should be read with its flag rate: recall at a flag rate the team sets before testing, because flagging everything scores 100%.
+Note: goals, non-goals and the stack line now live in docs/draft_PRD.md for team review, not here. Any recall goal there should be read with its flag rate: recall at a flag rate the team sets before testing, because flagging everything scores 100%.
