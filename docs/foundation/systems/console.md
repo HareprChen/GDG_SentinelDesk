@@ -4,7 +4,7 @@
 - **Owner:** S5 (Console, Integration & Demo)
 - **Keywords:** console, Streamlit, app, UI, operator, display, ticket_summary, display_subject, demo
 
-> **Console and offline demo (issues #23, #24, #27, #33, #34; PRs #53, #55, #58, #60).** Renders a pasted ticket through the one pipeline, with citations linked to cleaned historical answers from `kb_train`.
+> **Console and offline demo (issues #23, #24, #27, #29, #33, #34; PRs #53, #55, #58, #60).** Renders a pasted ticket through the one pipeline, with citations linked to cleaned historical answers from `kb_train`.
 
 ## Purpose
 
@@ -16,6 +16,7 @@ The operator console judges use in the live demo. `app.py` is the Streamlit page
 - `ticket_summary(result: PipelineResult) -> dict`: the view model. Subject, status, reasons as {code, message}, draft text and draft_note, cited_ids, type, queue, priority, confidence per head and overall, detected language, total latency and per-step timings, retrieved precedents (ticket_id, similarity, snippet), and the caveat.
 - `app.py`: a form (optional subject, required body) that calls `run(subject or None, body)` and renders `ticket_summary`: the badge ("Auto-Draft Ready" or "Escalate to On-Call Engineer", FR-C3) with GR-coded reasons, confidence (FR-C2), total latency plus a timing expander (G6), the precedents table (FR-C4) and the draft with clickable citations linking to each cited `kb_train` answer, or its withheld note (FR-C5).
 - Sidebar confidence and similarity sliders recompute a demo-only badge/reason preview for the latest ticket. They do not rerun inference or change stored session results; evaluation continues to use the fixed defaults.
+- A potential major-incident banner appears when at least three session tickets are classified as Incidents and share the same top precedent. This is only a same-session correlation: the dataset has no timestamps, so it is not a time-window outage detector.
 
 ## Connects to
 

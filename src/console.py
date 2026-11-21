@@ -4,7 +4,7 @@ import html
 import json
 from pathlib import Path
 import re
-from typing import Dict, Iterable, Optional
+from typing import Dict, Iterable, List, Optional
 
 from . import data, gate
 from .interfaces import (GR1, GR2, GR3, NO_SUBJECT, GateDecision, PipelineResult,
@@ -20,6 +20,7 @@ QUEUE_OPTIONS = (
     "Service Outages and Maintenance", "Human Resources", "General Inquiry",
 )
 _CITATION_RE = re.compile(r"\[(TKT-\d{5})\]")
+OUTAGE_BURST_MIN_TICKETS = 3
 
 
 def display_subject(subject: Optional[str]) -> str:
@@ -134,6 +135,25 @@ def session_escalation_summary(results: Iterable[PipelineResult]) -> dict:
             for (reason, queue), count in sorted(groups.items())
         ],
     }
+
+
+def session_outage_groups(results: Iterable[PipelineResult]) -> List[dict]:
+    """Find incident clusters sharing a top precedent; this is session, not time-window, evidence."""
+    groups = {}
+    for result in results:
+        if result.triage is None or result.triage.type != "Incident":
+            continue
+        if result.retrieval is None or not result.retrieval.results:
+            continue
+        precedent_id = result.retrieval.results[0].ticket_id
+        if precedent_id:
+            groups.setdefault(precedent_id, []).append(result)
+    return [
+        {"precedent_id": precedent_id, "count": len(tickets)}
+        for precedent_id, tickets in sorted(
+            groups.items(), key=lambda item: (-len(item[1]), item[0]))
+        if len(tickets) >= OUTAGE_BURST_MIN_TICKETS
+    ]
 
 
 def load_holdout_escalation_summary(path: Path = HOLDOUT_REPORT) -> Optional[dict]:

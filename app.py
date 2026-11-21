@@ -9,8 +9,8 @@ import streamlit as st
 from src import classifier, gate, offline, retriever
 from src.console import (
     PRIORITY_OPTIONS, QUEUE_OPTIONS, TYPE_OPTIONS, cited_draft_markdown,
-    load_holdout_escalation_summary, session_escalation_summary, threshold_preview,
-    ticket_summary,
+    load_holdout_escalation_summary, session_escalation_summary, session_outage_groups,
+    threshold_preview, ticket_summary,
 )
 from src.interfaces import Thresholds
 from src.pipeline import run
@@ -173,6 +173,14 @@ if st.session_state.latest_ticket_result is not None:
     st.caption(view["caveat"])
 
 st.divider()
+for outage in session_outage_groups(st.session_state.ticket_results):
+    st.warning(
+        "Potential Major Incident Outage: %d tickets classified as Incidents share "
+        "top precedent %s in this session. Confirm manually; ticket timestamps are "
+        "unavailable, so this is not a time-window alert."
+        % (outage["count"], outage["precedent_id"])
+    )
+
 st.subheader("Escalation share")
 session = session_escalation_summary(st.session_state.ticket_results)
 if session["n_tickets"]:
