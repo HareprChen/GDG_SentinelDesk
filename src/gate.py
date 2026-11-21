@@ -6,8 +6,9 @@ Iron rules (FR-E1, FR-E3, NV8):
   * finalize() can only ADD reasons. Whatever the LLM says, it never removes one or softens the
     status. Only deterministic code here decides the status. Fails closed on anything unclear.
 
-Thresholds below are PLACEHOLDERS. FR-E5: they are set by cross-validation on kb_train only,
-once Stream 1's split (#3) lands. The holdout is never used to choose them.
+Thresholds (FR-E5): GR1_FLOOR and CONF_FLOOR were chosen by the team on 2026-11-21 from 3-fold
+cross-validation on kb_train only (src/classifier_cv.py; docs/decisions.md). The holdout was never
+used to choose them. RETRIEVAL_FLOOR belongs to Stream 3; MIN_TEXT_WORDS was checked on kb_train.
 """
 import math
 from typing import Iterable, List, Optional
@@ -18,11 +19,14 @@ from .interfaces import (GR1, GR2, GR3, GR4, GR5, GR6, GR8, OUTCOME_MODEL_UNAVAI
                          OUTCOME_VALIDATION_FAILED, STATUS_AUTO, STATUS_ESCALATE, DraftResult,
                          GateDecision, Reason, RetrievalResult, Thresholds, Ticket, TriageResult)
 
-# ---- Thresholds (PLACEHOLDERS until #3 + kb_train CV; FR-E5) ---------------------------------
-CONF_FLOOR = 0.45       # GR2: conf_overall below this escalates. From PLAN R2, not tuned.
-RETRIEVAL_FLOOR = 0.35  # GR3: top similarity below this escalates. From PLAN R3, not tuned.
-GR1_FLOOR = 0.5         # GR1: p_high AND p_incident at or above this escalates. Not tuned.
-MIN_TEXT_WORDS = 5      # GR6: cleaned subject + body together, fewer words is "too thin".
+# ---- Thresholds (FR-E5: from kb_train cross-validation; team decision 2026-11-21) ------------
+# With both at 0.35 (kb_train, 3-fold out-of-fold, 22,869 tickets): GR1 + GR2 send 50.0% to a
+# person; 86.0% of true high Incidents are caught (GR1 alone 81.2%); the AI drafts the other 50%.
+CONF_FLOOR = 0.35       # GR2: conf_overall below this escalates (was placeholder 0.45 -> 59.8%).
+RETRIEVAL_FLOOR = 0.35  # GR3: top similarity below this escalates. Stream 3's call (PLAN R3).
+GR1_FLOOR = 0.35        # GR1: p_high AND p_incident at or above this escalates (was 0.5 -> 56.5%
+                        # recall). Sliders can only lower it (Thresholds.tau_gr1 is capped here).
+MIN_TEXT_WORDS = 5      # GR6: fewer words is "too thin". Catches 0.08% of kb_train (19 tickets).
 MIN_PRECEDENTS = 3      # GR3 / FR-R1: fewer usable precedents than this = "no close precedent".
 _OUTCOMES = (OUTCOME_OK, OUTCOME_MODEL_UNAVAILABLE, OUTCOME_VALIDATION_FAILED,
              OUTCOME_NEEDS_DETAILS, OUTCOME_NOT_COVERED)
