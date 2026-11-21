@@ -90,11 +90,13 @@ mismatch, cached-query behavior, explicit build requirements, holdout-column exc
 query-only serving, CLI output, and pipeline GR3/GR7 integration. The encoder is deterministic
 in unit tests, so they require neither model downloads nor a paid LLM call.
 
-Verified locally on 2026-11-21 against the canonical frozen split:
+Verified locally on 2026-11-21 against the canonical frozen split, after rebasing onto
+main including S1 source provenance and S2 threshold updates. Synthetic retrieval tests
+provide their own explicit source identity under the same S1 validation contract:
 
 - 22,863 indexed training tickets; six training rows with empty answers excluded.
 - Full suite with network connections blocked and the opt-in local E5 smoke enabled:
-  **367 passed, 3 skipped, 497 subtests passed**. The skipped tests require the optional
+  **376 passed, 3 skipped, 500 subtests passed**. The skipped tests require the optional
   Lingua backend. The default word-list language fallback was exercised.
 - 54 anchors: **0 hard failures, 0 invariant violations**, six pending on the remaining
   triage stub and five soft misses. These are scripted-LLM checks, not live generation scores.

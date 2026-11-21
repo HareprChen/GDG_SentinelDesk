@@ -27,7 +27,9 @@ def corpus(tmp_path, monkeypatch):
                           for i in range(1, 5)])
     test = pd.DataFrame([dict(ticket_id="TKT-00005", subject="holdout", body="input only",
                               answer="DO NOT READ", type="SECRET", queue="SECRET", priority="SECRET")])
-    data.split.save_split(train, test, processed)
+    # Match S1's source-provenance contract without claiming these toy rows are canonical.
+    monkeypatch.setattr(data.split, "CANONICAL_SHA256", "test-fixture-source")
+    data.split.save_split(train, test, processed, source_sha256="test-fixture-source")
     monkeypatch.setattr(data.split, "PROCESSED_DIR", processed)
     monkeypatch.setenv("SENTINEL_RAG_INDEX", str(tmp_path / "index.npz"))
     monkeypatch.setattr(data, "load_holdout_labels", mock.Mock(side_effect=AssertionError("label leak")))
