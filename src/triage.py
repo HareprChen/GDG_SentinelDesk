@@ -11,19 +11,30 @@ from .interfaces import LANG_DE, LANG_EN, LANG_UNKNOWN, TriageResult
 
 # ---- Language detection (#10; FR-G4, NFR-4, ST6, G5) -----------------------------------------
 # Reads the ticket TEXT only, never the dataset's `language` column (wrong in about 1 in 8 rows).
-# Restricted to en/de. Returns "unknown" when unsure, so the operator can pick (language_override).
-# Primary: lingua-language-detector (PRD ST6, team-approved, pinned in requirements.txt), limited
-# to English and German. Fallback: the word list below, used only if lingua is not installed, so
-# the demo never dies on a missing package. LANG_BACKEND says which one is live.
+# Returns only "en", "de" or "unknown"; "unknown" when unsure, so the operator can pick
+# (language_override) and the generator falls back to English.
+# Primary: lingua-language-detector (PRD ST6, team-approved, pinned in requirements.txt). It also
+# knows a few other European languages, ONLY so a Portuguese, Spanish or French ticket comes back
+# "unknown" instead of being forced into English (kb_train holds 8 such tickets; judges may paste
+# more). Fallback: the word list below, used only if lingua is not installed, so the demo never
+# dies on a missing package. LANG_BACKEND says which one is live.
 try:  # optional import: the fallback keeps every test and the demo working without it
     from lingua import Language, LanguageDetectorBuilder
-    _LINGUA = LanguageDetectorBuilder.from_languages(Language.ENGLISH, Language.GERMAN).build()
     _LINGUA_CODES = {Language.ENGLISH: LANG_EN, Language.GERMAN: LANG_DE}
+    # The en/de decision uses a detector that knows only those two (best on short text).
+    _LINGUA = LanguageDetectorBuilder.from_languages(*_LINGUA_CODES).build()
+    # A second detector only answers "is this clearly ANOTHER language?". Kept separate because
+    # adding languages to the first one makes short English ("Invoice") read as unsure.
+    _LINGUA_WIDE = LanguageDetectorBuilder.from_languages(
+        *_LINGUA_CODES, Language.PORTUGUESE, Language.SPANISH, Language.FRENCH,
+        Language.ITALIAN, Language.DUTCH, Language.POLISH).build()
 except Exception:  # ImportError, or a broken native wheel
-    _LINGUA = None
+    _LINGUA = _LINGUA_WIDE = None
 LANG_BACKEND = "lingua" if _LINGUA is not None else "wordlist"
-LINGUA_CONF_FLOOR = 0.75  # PLACEHOLDER: lingua's top share below this -> "unknown". Ambiguous
-                          # tickets ("VPN Problem", "Reset password") score 0.6-0.7. Check on G5.
+LINGUA_CONF_FLOOR = 0.75  # lingua's top share below this -> "unknown". Ambiguous tickets
+                          # ("VPN Problem", "Reset password") score 0.6-0.7. kb_train check: see
+                          # docs/foundation/systems/triage.md (G5).
+OTHER_LANG_FLOOR = 0.9    # the wide detector must be this sure of a non-en/de language.
 
 # Word-list fallback, stdlib only. The lists hold only words that are common in one language and
 # rare in the other: words shared by both (problem, system, team, login, update, error, was,
@@ -66,6 +77,9 @@ def detect_language(text: Optional[str]) -> Tuple[str, float]:
 
 
 def _detect_lingua(cleaned: str) -> Tuple[str, float]:
+    wide = _LINGUA_WIDE.compute_language_confidence_values(cleaned)
+    if wide and wide[0].language not in _LINGUA_CODES and wide[0].value >= OTHER_LANG_FLOOR:
+        return LANG_UNKNOWN, 0.0               # clearly Portuguese, Spanish, French...: not en/de
     values = _LINGUA.compute_language_confidence_values(cleaned)
     if not values or values[0].value <= 0.0:
         return LANG_UNKNOWN, 0.0
@@ -73,7 +87,14 @@ def _detect_lingua(cleaned: str) -> Tuple[str, float]:
     conf = round(float(top.value), 3)
     if conf < LINGUA_CONF_FLOOR:
         return LANG_UNKNOWN, conf
-    return _LINGUA_CODES[top.language], conf
+    code = _LINGUA_CODES[top.language]
+    # Second opinion. lingua reads letter patterns, so an English ticket full of German product
+    # names ("Smart-Gartenbewaesserung") can read as German. When the word list (function words
+    # only) is confident of the OTHER language, say "unknown" and let the operator pick.
+    wl_code, wl_conf = _detect_wordlist(cleaned)
+    if wl_code in _LINGUA_CODES.values() and wl_code != code and wl_conf >= LINGUA_CONF_FLOOR:
+        return LANG_UNKNOWN, round(min(conf, wl_conf) / 2, 3)
+    return code, conf
 
 
 def _detect_wordlist(cleaned: str) -> Tuple[str, float]:
