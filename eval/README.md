@@ -1,3 +1,23 @@
+# eval/ — Stream 6 end-of-pipeline evaluation
+
+Owner: Stream 6 (Lotto). Issues #43, #6, #36. PRD section 7.6 (EV1 to EV5). Everything here runs
+through `src.pipeline.TriagePipeline.run`, the same entry point the console uses.
+
+```
+python3 -m eval.anchors -v                  # golden anchor suite, offline (exit 1 on a hard fail)
+python3 -m unittest tests.test_anchors tests.test_invariants tests.test_run_e2e -v
+python3 -m eval.run_e2e predict             # phase 1: holdout inputs only -> artifacts/eval/
+python3 -m eval.run_e2e score               # phase 2: reads labels, writes report.md / report.json
+python3 -m eval.run_e2e predict --limit 100 --llm live --approve-cost   # paid: owner approves first
+```
+
+- `anchors.jsonl`: 47 hand-written en/de tickets with expected behaviour (`expect` = hard,
+  `prefer` = soft, `needs` = streams whose real module the hard check waits for).
+- `invariants.py`: rules every output must obey (citations retrieved and in kb_train, no
+  placeholder, no unsupported promise, GR1 never softened, draft language, ...).
+- `run_e2e.py`: two-phase holdout run; recall is always printed with the flag rate.
+- `harness.py`: scripted LLM modes and the network block used by all of the above.
+
 # eval/ — Stream 4 adversarial check
 
 ## Run
