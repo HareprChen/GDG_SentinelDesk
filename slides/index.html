@@ -506,6 +506,85 @@ We know where this can go wrong. Labels are messy, so we never show one flatteri
 
 BACKUP, ONLY IF 10+ SECONDS LEFT: “We also built all three optional features from the brief: cross-lingual matching, an outage burst banner, and a PII guardrail that masks personal data before it reaches the AI. Happy to show them in Q&amp;A.”
 
+IF A JUDGE ASKS ABOUT SCORES, or there is time: press → for the two metrics slides (15–16).
+
+Thank you. Please paste your own tickets into the console during Q&amp;A.</aside>
+</section>
+<section id="metrics" class="alt">
+<p class="label" style="margin-bottom:16px;">RESULTS · HIDDEN 20% TEST SET</p>
+<h2 class="title" style="margin-bottom:28px;">Metrics: how well it works</h2>
+<table class="rise" style="--i:1; font-size:26px; color:#3D4456;">
+<tr><th style="width:27%; color:#2B44D6;">Metric</th><th style="width:37%; color:#2B44D6;">What it means</th><th style="width:12%; color:#2B44D6;">Target</th><th style="width:24%; color:#2B44D6;">Result</th></tr>
+<tr><td style="color:#161B2E;">Sorting quality (macro-F1)</td><td>Grade from 0 to 1 for type, queue, priority</td><td>Report</td><td style="color:#2B44D6;"><b>0.87</b> · 0.61 · 0.62</td></tr>
+<tr style="background:#E2E7FB;"><td style="color:#161B2E;">Outages caught (recall)</td><td>Share of real outages sent to a human</td><td>≥ 95%</td><td style="color:#2B44D6;"><b>87%</b> <span style="color:#3D4456; font-size:22px;">below goal</span></td></tr>
+<tr style="background:#E2E7FB;"><td style="color:#161B2E;">Sent to a human</td><td>Shown next to recall (17% are real outages)</td><td>Keep low</td><td style="color:#2B44D6;"><b>44%</b></td></tr>
+<tr><td style="color:#161B2E;">Invented promises</td><td>Price, SLA or refund not in the history</td><td>0</td><td style="color:#2B44D6;"><b>0</b> <span style="color:#3D4456; font-size:22px;">in 5,818 outputs</span></td></tr>
+<tr><td style="color:#161B2E;">Citations are real</td><td>Every cited ticket was really retrieved</td><td>100%</td><td style="color:#2B44D6;"><b>100%</b></td></tr>
+<tr><td style="color:#161B2E;">Right language</td><td>Reply matches the customer</td><td>≥ 95%</td><td style="color:#2B44D6;"><b>100%</b></td></tr>
+<tr><td style="color:#161B2E;">Speed (p95, live AI)</td><td>95% of tickets finish faster than this</td><td>&lt; 6 s</td><td style="color:#2B44D6;"><b>1.8 s</b></td></tr>
+</table>
+<p class="body rise" style="--i:3; margin-top:auto; font-size:24px;">Sorting, outages and promises: all 5,718 hidden tickets. Citations, language and speed: a live run on 100 of them (9 drafts shown). Labels are loose (39% “high”) and the text looks templated, so scores describe this dataset, not every helpdesk.</p>
+<aside>[Q&amp;A / if time · about 25 seconds]
+SPEAKER: Prabesh (search and wrap-up)
+
+Here are the scores on the hidden 20% Michael set aside at the start, opened once.
+
+Sorting: macro-F1 is a grade from 0 to 1 that weights every category equally, so rare ones count too. Type is strong at 0.87; queue and priority are harder, around 0.6, partly because the labels are loose.
+
+Outages, the highlighted rows: we catch 87% of real high-priority incidents, and we always show that next to how many tickets go to a human, 44%, because flagging everything would catch 100% and be useless. 87% is below our 95% goal; the next slide shows what reaching it would cost.
+
+Drafts: zero invented promises in any output, every citation real, every reply in the customer’s language. And 95% of tickets finish in under 1.8 seconds with the live AI, well under the 6-second budget.
+
+Be honest if asked: citations and language come from 9 drafts in a 100-ticket live run, a small sample.</aside>
+</section>
+<section id="tradeoff">
+<p class="label" style="margin-bottom:16px;">RESULTS · OUTAGE RULE ON 5,718 HIDDEN TICKETS</p>
+<h2 class="title" style="margin-bottom:32px;">Catching more outages means paging more people</h2>
+<div style="display:flex; flex-direction:row; gap:64px; flex:1;">
+<div class="fade" style="--i:1; width:980px; position:relative;">
+<svg width="980" height="600" viewBox="0 0 980 600" aria-label="Line chart: share of outages caught against share of tickets sent to a human, for confidence thresholds 0.9 down to 0.1. 95% recall needs about half of all tickets flagged.">
+<g stroke="#BDB9B0" stroke-width="1">
+<line x1="90" y1="20" x2="930" y2="20"/><line x1="90" y1="137.5" x2="930" y2="137.5"/><line x1="90" y1="255" x2="930" y2="255"/><line x1="90" y1="372.5" x2="930" y2="372.5"/>
+</g>
+<line x1="90" y1="490" x2="930" y2="490" stroke="#3D4456" stroke-width="1.5"/>
+<line x1="90" y1="20" x2="90" y2="490" stroke="#3D4456" stroke-width="1.5"/>
+<g font-family="JetBrains Mono, monospace" font-size="20" fill="#3D4456">
+<text x="78" y="497" text-anchor="end">0%</text><text x="78" y="380" text-anchor="end">25%</text><text x="78" y="262" text-anchor="end">50%</text><text x="78" y="145" text-anchor="end">75%</text><text x="78" y="27" text-anchor="end">100%</text>
+<text x="90" y="522" text-anchor="middle">0%</text><text x="230" y="522" text-anchor="middle">10%</text><text x="370" y="522" text-anchor="middle">20%</text><text x="510" y="522" text-anchor="middle">30%</text><text x="650" y="522" text-anchor="middle">40%</text><text x="790" y="522" text-anchor="middle">50%</text><text x="930" y="522" text-anchor="middle">60%</text>
+<text x="510" y="566" text-anchor="middle" fill="#161B2E">TICKETS SENT TO A HUMAN →</text>
+</g>
+<text x="0" y="0" transform="translate(24 255) rotate(-90)" font-family="JetBrains Mono, monospace" font-size="20" fill="#161B2E" text-anchor="middle">OUTAGES CAUGHT →</text>
+<line x1="90" y1="43.5" x2="930" y2="43.5" stroke="#2B44D6" stroke-width="1.5" stroke-dasharray="8 6"/>
+<text x="100" y="70" font-family="JetBrains Mono, monospace" font-size="20" fill="#2B44D6">GOAL 95%</text>
+<line x1="333.6" y1="20" x2="333.6" y2="490" stroke="#3D4456" stroke-width="1.2" stroke-dasharray="3 5"/>
+<text x="342" y="470" font-family="JetBrains Mono, monospace" font-size="18" fill="#3D4456">17% ARE REAL OUTAGES</text>
+<line x1="90" y1="490" x2="930" y2="208" stroke="#BDB9B0" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="700" y="318" font-family="JetBrains Mono, monospace" font-size="18" fill="#3D4456">RANDOM GUESSING</text>
+<polyline points="91.4,486.7 112.4,451 165.6,368.7 234.2,279.4 328,187.3 431.6,127.6 552,80.2 693.4,49.1 861.4,28.9" fill="none" stroke="#2B44D6" stroke-width="4" stroke-linejoin="round"/>
+<g fill="#2B44D6"><circle cx="112.4" cy="451" r="6"/><circle cx="165.6" cy="368.7" r="6"/><circle cx="234.2" cy="279.4" r="6"/><circle cx="328" cy="187.3" r="6"/><circle cx="431.6" cy="127.6" r="6"/><circle cx="552" cy="80.2" r="6"/><circle cx="693.4" cy="49.1" r="6"/><circle cx="861.4" cy="28.9" r="6"/></g>
+<circle cx="490.4" cy="96.6" r="13" fill="#F4F2ED" stroke="#161B2E" stroke-width="3"/>
+<circle cx="490.4" cy="96.6" r="5" fill="#161B2E"/>
+<text x="506" y="134" font-family="JetBrains Mono, monospace" font-size="20" fill="#161B2E">TODAY: 84% AT 29%</text>
+<text x="861" y="76" font-family="JetBrains Mono, monospace" font-size="20" fill="#2B44D6" text-anchor="end">98% AT 55%</text>
+</svg>
+</div>
+<div class="rise" style="--i:2; flex:1; display:flex; flex-direction:column; gap:24px; border-left:2px solid #BDB9B0; padding-left:56px;">
+<p class="label">HOLDS UP ON HARD TICKETS</p>
+<div style="display:flex; flex-direction:column; gap:4px;"><p class="h3" style="color:#2B44D6;">92%</p><p class="body" style="font-size:24px;">of outages caught when the subject line is empty (736 tickets)</p></div>
+<div style="display:flex; flex-direction:column; gap:4px;"><p class="h3" style="color:#2B44D6;">0.87 → 0.84</p><p class="body" style="font-size:24px;">type grade after deleting each ticket’s templated first sentence</p></div>
+<div style="display:flex; flex-direction:column; gap:4px;"><p class="h3" style="color:#2B44D6;">98%</p><p class="body" style="font-size:24px;">right when it says it’s 90%+ sure of the type, so its confidence can be trusted</p></div>
+<div style="display:flex; flex-direction:column; gap:4px;"><p class="h3" style="color:#2B44D6;">79%</p><p class="body" style="font-size:24px;">outages caught on the half least like past tickets: our weakest spot</p></div>
+</div>
+</div>
+<aside>[Q&amp;A / if time · about 25 seconds]
+SPEAKER: Prabesh (search and wrap-up)
+
+This is the honest trade-off. Each dot is a different confidence threshold for the outage rule. Moving right catches more outages, but pages more people. Only 17% of tickets are real outages, so that dotted line is the best you could ever do.
+
+Today we sit at the ringed dot: the outage rule alone catches 84% while sending 29% to a human; with the other gate rules added, that becomes 87% at 44%. Reaching our 95% goal would mean sending about half of all tickets to a person. The threshold is picked on training data, never on this test set, so the support team decides where to sit.
+
+On the right: it still catches 92% of outages with no subject line; deleting the templated first sentence barely moves the grade, so it isn’t just memorising templates; and when it says it’s 90% sure, it’s right 98% of the time. Weakest spot: tickets unlike anything in the history, at 79%.
+
 Thank you. Please paste your own tickets into the console during Q&amp;A.</aside>
 </section>
 </div>

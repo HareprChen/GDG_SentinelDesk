@@ -1,6 +1,6 @@
 # SentinelDesk pitch: speaker script
 
-5 minutes including the live demo, 11 main slides, plus 3 backup slides (11–13) right after the live demo, in case it fails. Risks and close is slide 14. Slides: https://lottooooo.github.io/GDG_SentinelDesk/ (press N for these notes on the slide).
+5 minutes including the live demo, 11 main slides, plus 3 backup slides (11–13) right after the live demo, in case it fails. Risks and close is slide 14. Two metrics slides (15–16) follow for Q&A or spare time. Slides: https://lottooooo.github.io/GDG_SentinelDesk/ (press N for these notes on the slide).
 
 ## Who says what
 
@@ -10,7 +10,7 @@
 | Michael | 4–5: solution, clean and split the data | 2 | 0:45–1:20 |
 | Harper | 6–7: engine, pull it apart | 2 | 1:20–2:00 |
 | Coco | 9–10: what “grounded” means, live demo (Michael at the keyboard) | 2 | 2:20–4:20 |
-| Prabesh | 8, 14: safety gate, risks and close | 2 | 2:00–2:20, 4:20–5:00 |
+| Prabesh | 8, 14 (+15–16 in Q&A): safety gate, risks and close, metrics | 2 (+2) | 2:00–2:20, 4:20–5:00 |
 
 ## Brief coverage: must-haves first, bonus only if time
 
@@ -21,7 +21,7 @@
 | Retrieval of top past tickets (ID, similarity, snippet) | Must-have | Demo scenario 2 |
 | Grounded en/de draft citing ticket IDs, no invented policy | Must-have | “Grounded” slide; demo scenarios 2 and 3 |
 | Console: latency + all fields above | Must-have | Demo (checklist in the demo notes) |
-| Macro-F1 and high-priority Incident recall on the holdout | Must-have | Not on a slide (metrics slide removed); answer in Q&A from the eval report |
+| Macro-F1 and high-priority Incident recall on the holdout | Must-have | Metrics slides 15–16 (after the close, for Q&A) |
 | Zero data leakage | Must-have | Clean-and-split slide |
 | Cross-lingual precedent matching | Bonus | Backup B1 in demo notes; one line in risks notes |
 | Outage / burst detection banner | Bonus | Backup B2 in demo notes; one line in risks notes |
@@ -182,5 +182,35 @@ SPEAKER: Prabesh (search and wrap-up)
 We know where this can go wrong. Labels are messy, so we never show one flattering score alone. Clever phrasing can slip past a word checker, so nothing is sent without a person. If the AI service goes down, everything except the draft still works. And we built this from a dataset, so our next step is a pilot with a real support team.
 
 BACKUP, ONLY IF 10+ SECONDS LEFT: “We also built all three optional features from the brief: cross-lingual matching, an outage burst banner, and a PII guardrail that masks personal data before it reaches the AI. Happy to show them in Q&A.”
+
+IF A JUDGE ASKS ABOUT SCORES, or there is time: press → for the two metrics slides (15–16).
+
+Thank you. Please paste your own tickets into the console during Q&A.
+
+## 15. Metrics: how well it works (Q&A or spare time)
+
+SPEAKER: Prabesh
+
+Here are the scores on the hidden 20% Michael set aside at the start, opened once.
+
+Sorting: macro-F1 is a grade from 0 to 1 that weights every category equally, so rare ones count too. Type is strong at 0.87; queue (0.61) and priority (0.62) are harder, partly because the labels are loose.
+
+Outages: we catch 87% of real high-priority incidents, always shown next to how many tickets go to a human, 44%, because flagging everything would catch 100% and be useless. 87% is below our 95% goal; the next slide shows what reaching it would cost.
+
+Drafts: zero invented promises in any output (5,718 offline + 100 live), every citation real, every reply in the customer’s language. 95% of tickets finish in under 1.8 s with the live AI, well under the 6 s budget.
+
+Be honest if asked: citations and language come from 9 drafts in a 100-ticket live run, a small sample.
+
+Source numbers: offline run on 5,718 holdout tickets (git 9460fa8) and live run on 100 tickets (git 5a2bff3), same frozen split. No pre-registered bars: targets are the goals from the problem slide.
+
+## 16. Catching more outages means paging more people
+
+SPEAKER: Prabesh
+
+Each dot is a confidence threshold for the outage rule. Moving right catches more outages but pages more people. Only 17% of tickets are real outages, so that line is the best you could ever do.
+
+Today (ringed dot) the outage rule alone catches 84% while sending 29% to a human; with the other gate rules, 87% at 44%. Reaching 95% would mean sending about half of all tickets to a person (98% at 55%). The threshold is picked on training data, never on the test set, so the support team decides where to sit.
+
+Right column: 92% of outages caught with no subject line; deleting the templated first sentence moves the type grade only from 0.87 to 0.84 (not just memorising templates); when it says it’s 90%+ sure of the type, it’s right 98% of the time. Weakest spot: the half of tickets least like the history, 79%.
 
 Thank you. Please paste your own tickets into the console during Q&A.
