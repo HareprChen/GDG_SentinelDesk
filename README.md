@@ -13,3 +13,14 @@ Run the offline adversarial evaluation:
 ```bash
 python3 eval/eval_generator.py
 ```
+
+## Console
+
+Install the console dependencies and start the Streamlit demo:
+
+```bash
+pip install -e ".[console]"
+streamlit run app.py
+```
+
+Enter an optional subject and the ticket body, then submit it to run the pipeline.
