@@ -1,6 +1,6 @@
 # SentinelDesk pitch: speaker script
 
-5 minutes including the live demo, 13 slides. Slides: https://lottooooo.github.io/GDG_SentinelDesk/ (press N for these notes on the slide).
+5 minutes including the live demo, 12 slides. Slides: https://lottooooo.github.io/GDG_SentinelDesk/ (press N for these notes on the slide).
 
 ## Who says what
 
@@ -10,8 +10,8 @@
 | Harper | 4–7: solution, engine, pull it apart, safety gate | 0:45–2:00 | Built the classifier, language detection and gate rules |
 | Coco | 8: what “grounded” means | 2:00–2:20 | Built the grounded drafts, claim checker and trick tickets |
 | Michael | 9: live demo | 2:20–4:00 | Built the console and the offline demo mode |
-| Prabesh | 10–11: risks, close | 4:00–4:25 | Search over past tickets; wraps up |
-| Lotto | 12–13: fair test, metrics | 4:25–5:00 | Owns the end-to-end evaluation |
+| Prabesh | 10: risks | 4:00–4:20 | Search over past tickets |
+| Lotto | 11–12: fair test, metrics | 4:20–5:00 | Owns the end-to-end evaluation |
 
 ## 1. SentinelDesk
 
@@ -20,9 +20,9 @@ SPEAKER: Lotto (product and evaluation)
 
 Hi, I’m Lotto. We’re Harper, Coco, Lotto, Prabesh and Michael, and this is SentinelDesk: a copilot for IT helpdesks that knows when NOT to answer.
 
-TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks 0:15 · close 0:10 · fair test 0:15 · metrics 0:20.
+TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks 0:20 · fair test 0:20 · metrics 0:20.
 
-WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Harper 4–7 (0:45–2:00) · Coco 8 (2:00–2:20) · Michael 9, live demo (2:20–4:00) · Prabesh 10–11 (4:00–4:25) · Lotto 12–13 (4:25–5:00).
+WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Harper 4–7 (0:45–2:00) · Coco 8 (2:00–2:20) · Michael 9, live demo (2:20–4:00) · Prabesh 10 (4:00–4:20) · Lotto 11–12 (4:20–5:00).
 
 ## 2. Background: what 28,587 past tickets told us
 
@@ -133,28 +133,23 @@ Hand over: “Prabesh, what could go wrong?”
 
 ## 10. Risks, and what we do about them
 
-[4:00 – 4:15 · about 15 seconds] Name two or three; the slide covers the rest.
+[4:00 – 4:20 · about 20 seconds] Name two or three; the slide covers the rest.
 SPEAKER: Prabesh (search and wrap-up)
 
 We know where this can go wrong. Labels are messy, so we never show one flattering score alone. Clever phrasing can slip past a word checker, so nothing is sent without a person. If the AI service goes down, everything except the draft still works. And we built this from a dataset, so our next step is a pilot with a real support team.
 
-## 11. Draft what the history can back up. Hand the rest to a person.
-
-[4:15 – 4:25 · about 10 seconds]
-SPEAKER: Prabesh (search and wrap-up)
-
-SentinelDesk drafts only what the company’s history can back up, and hands everything else to a person, fast, with the reason written down. So how do we know it works?
+So how do we know it works?
 
 Hand over: “Lotto ran the evaluation.”
 
-## 12. A fair test: no peeking at the answers
+## 11. A fair test: no peeking at the answers
 
-[4:25 – 4:40 · about 15 seconds]
+[4:20 – 4:40 · about 20 seconds]
 SPEAKER: Lotto (product and evaluation)
 
-We test fairly. Before building anything, we split the tickets 80/20. The system learns only from the 80%. The hidden 20%, 5,717 tickets, is opened once at the end, like an exam it has never seen. Peeking at it is called “leakage”, and automatic checks stop it. About 985 of those hidden tickets are outages it must not miss.
+Here’s how we test fairly. Before building anything, we split the tickets 80/20. The system learns only from the 80%. The hidden 20%, 5,717 tickets, is opened once at the end, like an exam it has never seen. Peeking at it is called “leakage”, and automatic checks stop it. About 985 of those hidden tickets are outages it must not miss.
 
-## 13. Metrics: how we know it works
+## 12. Metrics: how we know it works
 
 [4:40 – 5:00 · about 20 seconds · last slide] Fill in the Result column after the final evaluation run.
 SPEAKER: Lotto (product and evaluation)

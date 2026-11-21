@@ -175,9 +175,9 @@ SPEAKER: Lotto (product and evaluation)
 
 Hi, I’m Lotto. We’re Harper, Coco, Lotto, Prabesh and Michael, and this is SentinelDesk: a copilot for IT helpdesks that knows when NOT to answer.
 
-TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks 0:15 · close 0:10 · fair test 0:15 · metrics 0:20.
+TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks 0:20 · fair test 0:20 · metrics 0:20.
 
-WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Harper 4–7 (0:45–2:00) · Coco 8 (2:00–2:20) · Michael 9, live demo (2:20–4:00) · Prabesh 10–11 (4:00–4:25) · Lotto 12–13 (4:25–5:00).</aside>
+WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Harper 4–7 (0:45–2:00) · Coco 8 (2:00–2:20) · Michael 9, live demo (2:20–4:00) · Prabesh 10 (4:00–4:20) · Lotto 11–12 (4:20–5:00).</aside>
 </section>
 <section id="facts" class="alt">
 <h2 class="title">Background: what 28,587 past tickets told us</h2>
@@ -389,19 +389,12 @@ Hand over: “Prabesh, what could go wrong?”</aside>
 <div class="cell r2 rise" style="--i:5; padding-top:28px; padding-bottom:28px;"><p class="label">AI SERVICE DOWN</p><p class="body">The drafting model can fail or time out.</p><p class="body" style="font-size:24px; color:#2B44D6;">→ Sorting, badge and past tickets still show. No draft beats a wrong one.</p></div>
 <div class="cell r2 rise" style="--i:6; padding-top:28px; padding-bottom:28px;"><p class="label">NO REAL USERS YET</p><p class="body">Built from a dataset. No helpdesk agent has tried it.</p><p class="body" style="font-size:24px; color:#2B44D6;">→ Next step: a pilot with a real support team.</p></div>
 </div>
-<aside>[4:00 – 4:15 · about 15 seconds] Name two or three; the slide covers the rest.
+<aside>[4:00 – 4:20 · about 20 seconds] Name two or three; the slide covers the rest.
 SPEAKER: Prabesh (search and wrap-up)
 
-We know where this can go wrong. Labels are messy, so we never show one flattering score alone. Clever phrasing can slip past a word checker, so nothing is sent without a person. If the AI service goes down, everything except the draft still works. And we built this from a dataset, so our next step is a pilot with a real support team.</aside>
-</section>
-<section id="close" class="statement accent">
-<p class="label rise" style="--i:0; margin-bottom:40px;">SENTINELDESK</p>
-<p class="big rise" style="--i:1">Draft what the history can back up. Hand the rest to a person.</p>
-<p class="sub rise" style="--i:3">Code and tests: github.com/lottooooo/GDG_SentinelDesk</p>
-<aside>[4:15 – 4:25 · about 10 seconds]
-SPEAKER: Prabesh (search and wrap-up)
+We know where this can go wrong. Labels are messy, so we never show one flattering score alone. Clever phrasing can slip past a word checker, so nothing is sent without a person. If the AI service goes down, everything except the draft still works. And we built this from a dataset, so our next step is a pilot with a real support team.
 
-SentinelDesk drafts only what the company’s history can back up, and hands everything else to a person, fast, with the reason written down. So how do we know it works?
+So how do we know it works?
 
 Hand over: “Lotto ran the evaluation.”</aside>
 </section>
@@ -430,10 +423,10 @@ Hand over: “Lotto ran the evaluation.”</aside>
 <div style="position:absolute; left:640px; top:474px; width:460px; display:flex; flex-direction:column; gap:4px;"><p class="h3" style="font-size:44px; color:#2B44D6;">~985</p><p class="label">OUTAGES THAT MUST ESCALATE</p></div>
 </div>
 </div>
-<aside>[4:25 – 4:40 · about 15 seconds]
+<aside>[4:20 – 4:40 · about 20 seconds]
 SPEAKER: Lotto (product and evaluation)
 
-We test fairly. Before building anything, we split the tickets 80/20. The system learns only from the 80%. The hidden 20%, 5,717 tickets, is opened once at the end, like an exam it has never seen. Peeking at it is called “leakage”, and automatic checks stop it. About 985 of those hidden tickets are outages it must not miss.</aside>
+Here’s how we test fairly. Before building anything, we split the tickets 80/20. The system learns only from the 80%. The hidden 20%, 5,717 tickets, is opened once at the end, like an exam it has never seen. Peeking at it is called “leakage”, and automatic checks stop it. About 985 of those hidden tickets are outages it must not miss.</aside>
 </section>
 <section id="metrics" class="alt">
 <h2 class="title" style="margin-bottom:32px;">Metrics: how we know it works</h2>
