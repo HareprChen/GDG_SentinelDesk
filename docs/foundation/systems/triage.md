@@ -13,7 +13,8 @@ Predicts type, queue and priority with confidences, and detects language from te
 ## Interfaces
 
 - `triage(subject, body) -> TriageResult`: uses the trained classifier (`src/classifier.py`, #8) when `artifacts/triage_model.joblib` exists; otherwise the STUB `_stub_triage` (fixed fake values; body with 'outage' or 'ausfall' gives high + Incident). A model file that fails to load raises, so the pipeline escalates with GR7.
-- `detect_language(text) -> Tuple[str, float]`: REAL (#10). Primary: lingua-language-detector 2.2.0 (team-approved, pinned in `requirements.txt`), limited to en/de; top confidence below `LINGUA_CONF_FLOOR` (0.75, PLACEHOLDER) gives `unknown`. Fallback: a word list (words found only in English or only in German, plus umlauts as a capped hint; `LANG_CONF_FLOOR` 0.5 and `MIN_LANG_EVIDENCE` 3, PLACEHOLDERS), used when lingua is not installed or errors at run time. `LANG_BACKEND` says which is live. Never raises (None, NaN, empty, no letters).
+- `detect_language(text) -> Tuple[str, float]`: REAL (#10). Returns only en, de or unknown. Primary: lingua-language-detector 2.2.0 (team-approved, `requirements.txt`) in two parts: an en/de-only detector decides the language (top confidence below `LINGUA_CONF_FLOOR` 0.75 gives `unknown`); a wider detector (adds pt, es, fr, it, nl, pl) only flags text that is clearly another language (at least `OTHER_LANG_FLOOR` 0.9), which gives `unknown` instead of being forced into English. When the word list is confident of the other of en/de, the result is also `unknown` (English text full of German product names). Fallback: the word list alone, when lingua is missing or errors. About 1.7 ms per ticket. Never raises.
+- `eval/language_report.py`: `python -m eval.language_report [n]` writes `artifacts/language_report.json` (kb_train only): detector vs the dataset's noisy `language` column, and the draft-language check through the shared pipeline with the harness's scripted model.
 - `conf_overall` proposed as min of the three confidences (FR-T1: team must write the rule down).
 
 ## Connects to
@@ -36,5 +37,7 @@ Predicts type, queue and priority with confidences, and detects language from te
 
 ## Review flags
 
-- [REVIEW NEEDED] G5 not measured yet: needs 50 hand-labelled bodies and the per-language draft check (#10 box 2) after #3 and Stream 4. Tune `LINGUA_CONF_FLOOR`, `LANG_CONF_FLOOR` and `MIN_LANG_EVIDENCE` on kb_train only; Stream 6's anchor suite (#43) will also check the language per ticket.
+- Language results on kb_train (22,869, 2026-11-21): agrees with the `language` column on 99.97% of en-labelled rows. On de-labelled rows it reads 2,672 as English; a random 30 of those, read by hand (Claude, not a human rater), were all English text, so the label is wrong there (the known 1-in-8 problem). The 10 `unknown` are 7 Portuguese/Spanish/French tickets and 3 English tickets with German product names; the one en-labelled row read as German (TKT-16443) is German text.
+- Draft language (#10 box 2), harness scripted model: en 141/141, de 142/142, unknown 6/6 drafted in English, operator override en to de 33/33. Tested in `tests/test_language.py::TestDraftLanguage`.
+- [REVIEW NEEDED] G5 asks for 95% agreement with HUMAN hand labels on 50 bodies; the hand check above was done by Claude. A teammate should label 50 bodies to close G5 formally. Whether a real LLM obeys the language is checked live only (Stream 4 validator V9 rejects a wrong-language draft, which becomes GR5).
 - [REVIEW NEEDED] classifier code is real (#8) but not trained until #3; triage() uses the STUB until the model file exists; language detection is real; re-check when the real module lands and the team agrees the interface.
