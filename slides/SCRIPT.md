@@ -8,7 +8,7 @@
 
 Hi, we’re Harper, Coco, Lotto, Prabesh and Michael, and this is SentinelDesk: a copilot for IT helpdesks that knows when NOT to answer.
 
-TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:20 · problem 0:30 · solution 0:15 · engine 0:35 · demo 2:10 · risks 0:20 · metrics 0:30 · close 0:10. Slides after “Thank you” are a Q&A appendix.
+TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:20 · problem 0:30 · solution 0:15 · engine 0:35 · demo 2:10 · risks 0:20 · close 0:10 · metrics 0:30. Slides after metrics are a Q&A appendix.
 
 ## 2. Background: what 28,587 past tickets told us
 
@@ -103,23 +103,23 @@ The labels are messy, so we never show one flattering score alone. A rule-based 
 
 And the honest one: we built this from a dataset. Our next step is a pilot with a real support team.
 
-## 8. Metrics: how we know it works
+## 8. Draft what the history can back up. Hand the rest to a person.
 
-[4:20 – 4:50 · about 30 seconds] Fill in the Result column after the final evaluation run.
+[4:20 – 4:30 · about 10 seconds]
 
-How do we know it works? We lock away 20% of the tickets and only score on those at the end, like an exam the system has never seen.
+SentinelDesk drafts only what the company’s history can back up, and hands everything else to a person, fast, with the reason written down. So how do we know it works?
+
+## 9. Metrics: how we know it works
+
+[4:30 – 5:00 · about 30 seconds · last slide] Fill in the Result column after the final evaluation run.
+
+Here’s how. We lock away 20% of the tickets and only score on those at the end, like an exam the system has never seen.
 
 The two highlighted rows matter most. “Outages caught”, which is called recall, is the share of real outages we flagged. We always show it next to how many tickets we send to a human, because flagging everything would catch 100% of outages and be useless.
 
 We also check that every cited ticket is real, that there are zero invented promises on our 32 trick tickets, that replies are in the customer’s language, and that 95% of tickets finish in under 8 seconds.
 
 And an honest caveat: the labels in this dataset are loose, so these scores describe this file, not every helpdesk.
-
-## 9. Draft what the history can back up. Hand the rest to a person.
-
-[4:50 – 5:00 · about 10 seconds]
-
-SentinelDesk drafts only what the company’s history can back up, and hands everything else to a person, fast, with the reason written down.
 
 Thank you. Please paste your own tickets into the console during Q&A.
 
