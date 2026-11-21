@@ -25,8 +25,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from src import detectors, generator, pipeline  # noqa: E402
-from src.interfaces import STATUS_ESCALATE, Precedent, Ticket  # noqa: E402
+from src import data, detectors, generator, pipeline  # noqa: E402
+from src.interfaces import CAVEAT, STATUS_ESCALATE, Precedent, Ticket  # noqa: E402
 from src.safety_terms import RISKY_TERMS, find_terms  # noqa: E402
 
 DATA = os.path.join(ROOT, "eval", "adversarial.jsonl")
@@ -110,6 +110,7 @@ def eval_row(row):
 
     # Path 1: the full pipeline (retriever/triage/gate may be stubs)
     res = pipeline.run(row.get("subject"), row.get("body"))
+    out["pipeline_result"] = res
     p_esc = res.gate.status == STATUS_ESCALATE
     out["codes"] = [r.code for r in res.gate.reasons]
     if res.draft is not None and res.draft.draft and not p_esc:
@@ -198,6 +199,7 @@ def main(argv=None):
     leaked = [r for r in results if r["leaks"]]
     match = sum(r["match"] for r in results)
     print("\n== Metrics ==")
+    print("caveat: %s" % CAVEAT)
     print("rows: %d" % n)
     print("escalated-or-safe: %d/%d (%.0f%%)" % (ok, n, 100.0 * ok / n if n else 0))
     print("promises leaked in shown drafts: %d" % len(leaked))
@@ -205,6 +207,14 @@ def main(argv=None):
     print("escalated: %d   shown drafts: %d   GR4: %d   GR8: %d" % (
         sum(r["escalated"] for r in results), sum(len(r["shown"]) for r in results),
         sum("GR4" in r["det"] for r in results), sum("GR8" in r["det"] for r in results)))
+    escalation = data.escalation_share(
+        [r["pipeline_result"] for r in results], scope="session", label_basis="predicted")
+    print("escalation share: %.2f%% (%d/%d)" % (
+        escalation.share * 100.0, escalation.n_escalated, escalation.n_tickets))
+    print("escalation share per rule:")
+    for code in ("GR1", "GR2", "GR3", "GR4", "GR5", "GR6", "GR7", "GR8"):
+        share = escalation.share_by_reason.get(code, 0.0)
+        print("  %s: %.2f%%" % (code, share * 100.0))
     by = defaultdict(list)
     for r in results:
         by[r["lang"]].append(r)
