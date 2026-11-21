@@ -177,33 +177,30 @@ Hi, we’re Harper, Coco, Lotto, Prabesh and Michael, and this is SentinelDesk: 
 TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · problem 0:35 · solution 0:15 · engine 0:40 · demo 2:20 · metrics 0:30 · risks 0:20 · close 0:10. Slides after “Thank you” are a Q&A appendix.</aside>
 </section>
 <section id="problem">
-<h2 class="title">The problem: two ways a helpdesk fails</h2>
-<div style="display:grid; grid-template-columns:1fr 1fr; gap:96px;">
-<div class="rise" style="--i:1; display:flex; flex-direction:column; gap:24px;">
-<p class="label">FAILURE 1 · MISSED OUTAGES</p>
+<h2 class="title" style="margin-bottom:40px;">The problem: two ways a helpdesk fails</h2>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:96px; flex:1;">
+<div class="rise" style="--i:1; display:flex; flex-direction:column; gap:20px;">
+<p class="label">PROBLEM 1 · MISSED OUTAGES</p>
 <h3 class="h3">The emergency waits in line</h3>
-<p class="body">A hospital’s VPN goes down. The ticket lands in the same inbox as password resets and pricing questions. Someone reads it hours later.</p>
+<p class="body">A VPN outage lands in the same inbox as password resets, and is read hours later.</p>
+<div style="display:flex; flex-direction:row; align-items:baseline; gap:24px; margin-top:12px; padding-top:24px; border-top:2px solid #BDB9B0;"><p class="h3" style="font-size:64px; color:#2B44D6; white-space:nowrap;">1 in 6</p><p class="label">TICKETS ARE HIGH-PRIORITY INCIDENTS (4,931 OF 28,587)</p></div>
+<div style="margin-top:auto; background:#E2E7FB; border-left:4px solid #2B44D6; padding:20px 28px; display:flex; flex-direction:column; gap:8px;"><p class="label">GOAL</p><p class="body" style="color:#161B2E;">Catch <b>≥ 95%</b> of them, while sending as few extra tickets to a human as possible.</p></div>
 </div>
-<div class="rise" style="--i:2; display:flex; flex-direction:column; gap:24px;">
-<p class="label">FAILURE 2 · MADE-UP PROMISES</p>
+<div class="rise" style="--i:2; display:flex; flex-direction:column; gap:20px;">
+<p class="label">PROBLEM 2 · MADE-UP PROMISES</p>
 <h3 class="h3">The chatbot invents a policy</h3>
-<p class="body">An AI writes a smooth, confident reply. It promises a refund, a guarantee or a fix the company never agreed to.</p>
+<p class="body">An AI reply promises a refund or guarantee the company never agreed to.</p>
+<div style="display:flex; flex-direction:row; align-items:baseline; gap:24px; margin-top:12px; padding-top:24px; border-top:2px solid #BDB9B0;"><p class="h3" style="font-size:64px; color:#2B44D6; white-space:nowrap;">0</p><p class="label">OF 28,587 PAST ANSWERS MENTION AN SLA, SO ANY SLA PROMISE IS MADE UP</p></div>
+<div style="margin-top:auto; background:#E2E7FB; border-left:4px solid #2B44D6; padding:20px 28px; display:flex; flex-direction:column; gap:8px;"><p class="label">GOAL</p><p class="body" style="color:#161B2E;"><b>0</b> invented promises on 32 trick tickets, and <b>100%</b> of citations real.</p></div>
 </div>
-</div>
-<div class="rise" style="--i:4; margin-top:auto; display:grid; grid-template-columns:1fr 1fr 1fr; gap:48px; border-top:2px solid #BDB9B0; padding-top:36px;">
-<div style="display:flex; flex-direction:column; gap:8px;"><p class="h3" style="font-size:64px; color:#2B44D6;">28,587</p><p class="label">PAST TICKETS STUDIED</p></div>
-<div style="display:flex; flex-direction:column; gap:8px;"><p class="h3" style="font-size:64px; color:#2B44D6;">1 in 6</p><p class="label">ARE OUTAGES THAT MUST GO TO A HUMAN</p></div>
-<div style="display:flex; flex-direction:column; gap:8px;"><p class="h3" style="font-size:64px; color:#2B44D6;">0</p><p class="label">PAST ANSWERS MENTION AN SLA</p></div>
 </div>
 <aside>[0:10 – 0:45 · about 30 seconds]
 
 Helpdesks fail in two ways.
 
-One: missed outages. A hospital’s VPN goes down, and that ticket sits in the same inbox as password resets. Someone sees it hours later.
+Problem one: missed outages. A VPN outage lands in the same inbox as password resets and gets read hours later. In the data we studied, 1 in 6 tickets, 4,931 out of 28,587, is a high-priority incident that has to reach a human. Our goal: catch at least 95% of them, without flooding the on-call engineer with tickets that aren’t urgent.
 
-Two: made-up promises. Companies add AI chatbots to reply faster, and the bots sometimes invent things, like a refund or a guarantee. The technical word is “hallucination”: it sounds right, but nothing backs it up.
-
-We studied 28,587 real-style support tickets. One in six is an outage that must go to a human. And not a single past answer mentions an SLA, a formal service guarantee. So if an AI writes one, it made it up.</aside>
+Problem two: made-up promises. AI chatbots sometimes invent a refund or a guarantee. The technical word is “hallucination”. Not one of the 28,587 past answers mentions an SLA, a formal service guarantee, so any SLA promise is invented. Our goal: zero invented promises on 32 trick tickets, and every citation pointing to a real past ticket.</aside>
 </section>
 <section id="thesis" class="statement">
 <p class="label rise" style="--i:0; margin-bottom:40px;">OUR SOLUTION</p>
