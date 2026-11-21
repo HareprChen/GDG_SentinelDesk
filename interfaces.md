@@ -36,7 +36,7 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 | `clean(text: Optional[str]) -> str` | S1 `src/data.py` | all | FR-R3, NV7, G7 |
 | `ticket_text(subject: Optional[str], body: Optional[str]) -> str` | S1 `src/data.py` | S2, S3, S4, S5 | NFR-5 |
 | `kb_train_ids() -> FrozenSet[str]`, `assert_index_ids_subset(ids) -> None` | S1 `src/data.py` | S3 | FR-R2, NV1, G8 |
-| `load_split() -> Tuple[List[dict], List[dict]]` = (kb_train, holdout), `split_hash() -> str` | S1 `src/data.py` (STUB raises NotImplementedError) | S2, S3, S5 | NFR-1, NV1, FR-R2 |
+| `load_split() -> Tuple[List[dict], List[dict]]` = (kb_train, holdout), `split_hash() -> str`, `load_holdout_labels() -> List[dict]` | S1 `src/data.py` | S2, S3, S5; labels used by evaluation scoring only | NFR-1, NV1, FR-R2 |
 | `escalation_share(results, scope="session", label_basis="predicted") -> EscalationShare` | S1 `src/data.py` | S5 (display) | FR-C6, FR-E2, RC8 |
 | `triage(subject, body) -> TriageResult` | S2 `src/triage.py` | S4, S5 | FR-T1, FR-T2, FR-G4, NFR-4, NFR-5 |
 | `detect_language(text) -> Tuple[str, float]` | S2 `src/triage.py` | triage (internal), S4 | FR-G4, NFR-4 |
@@ -61,10 +61,12 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 - **PipelineResult** `ticket`, `subject_display` ("(no subject)" when blank), `triage`, `retrieval`, `gate` (final), `draft`, `draft_note` (why no draft), `timings_ms` per step, `total_ms`, `caveat`, `to_dict()`. Covers every console field in the brief.
 
 ### Split (Stream 1)
-- `load_split()` returns `(kb_train, holdout)`: lists of dicts built from `data/raw/tickets.csv`. Shuffle: `df.sample(frac=1.0, random_state=42).reset_index(drop=True)`; split `iloc[:int(n*0.8)]` = kb_train, the rest = holdout. Ids `f"TKT-{i:05d}"`, `i` from 0 (first id `TKT-00000`) over the shuffled frame. Ids reproduce only if the source rows are in the same order as the brief's HF dataset (Tobi-Bueck/customer-support-tickets, train); this depends on the open data-source decision (item 13). Option: S1 may write files under git-ignored `artifacts/` and return paths instead.
+- `load_split()` returns `(kb_train, holdout)`: lists of dicts built from `data/processed/kb_train.csv` and an inference-only read of `data/processed/test.csv`. If the processed files are missing, the split is generated from the local raw CSV, or Hugging Face when allowed. Shuffle: `df.sample(frac=1.0, random_state=42).reset_index(drop=True)`; split `iloc[:int(n*0.8)]` = kb_train, the rest = holdout. Ids `f"TKT-{i:05d}"`, `i` from 0 (first id `TKT-00000`) over the shuffled frame. The source order must match before ids can be compared with the brief.
 - kb_train rows: `ticket_id, subject, body, answer, type, queue, priority`. Holdout rows handed to inference: `ticket_id, subject, body` ONLY. No answer, type, queue or priority column (NV1). Labels for scoring come from an S1-only function, never from `load_split`.
-- `split_hash()` returns a stable hex digest of the ordered id lists; artifacts (index, model) record it.
-- Stub raises `NotImplementedError` (the real version needs pandas or the csv module; no dependency added here).
+- `load_holdout_labels()` is only for the evaluation score phase and reads `ticket_id, type, queue, priority`; it does not read holdout answers.
+- `split_hash()` returns the manifest-verified SHA-256 digest of ordered train and holdout ids; artifacts (index, model) record it. File counts, unique ids, train/holdout disjointness and manifest hash are checked when the split is loaded.
+- **Independent follow-up:** the available local dataset/split contains 61,765 rows, while the discovery analysis describes 28,587. Resolve the authoritative source and order separately before treating those ids or metrics as identical to the brief's dataset.
+- Split loading uses pandas and the repository's existing split/manifest helpers.
 
 ### Error behaviour
 - Non-str subject or body (None, or float NaN as pandas gives for empty cells) counts as empty: `clean` returns `""`, `pipeline.run` never raises. On GR7 the reasons already collected are kept and GR7 is appended (FR-E1).
