@@ -1,11 +1,12 @@
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
-from src.console import (display_subject, load_holdout_escalation_summary,
+from src.console import (cited_draft_markdown, display_subject, load_holdout_escalation_summary,
                          session_escalation_summary, threshold_preview, ticket_summary)
-from src.interfaces import GR2, GR3, NO_SUBJECT, Thresholds
+from src.interfaces import (GR2, GR3, NO_SUBJECT, OUTCOME_OK, DraftResult, Thresholds)
 from src.pipeline import run
 
 
@@ -17,6 +18,16 @@ class TestConsole(unittest.TestCase):
 
     def test_subject_is_trimmed_when_present(self):
         self.assertEqual(display_subject("  VPN outage  "), "VPN outage")
+
+    def test_cited_draft_links_only_cited_ids_and_escapes_html(self):
+        markdown = cited_draft_markdown(
+            "See [TKT-00001] and [TKT-00002]. <script>alert(1)</script>",
+            ["TKT-00001"],
+        )
+        self.assertIn("[TKT-00001](#past-answer-TKT-00001)", markdown)
+        self.assertIn("[TKT-00002]", markdown)
+        self.assertNotIn("(#past-answer-TKT-00002)", markdown)
+        self.assertIn("&lt;script&gt;", markdown)
 
     def test_ticket_summary_exposes_skeleton_fields(self):
         result = run("  ", "I cannot log in to the portal")
@@ -35,6 +46,25 @@ class TestConsole(unittest.TestCase):
         if view["precedents"]:
             self.assertEqual(
                 set(view["precedents"][0]), {"ticket_id", "similarity", "snippet"})
+
+    def test_ticket_summary_exposes_cleaned_full_answers_only_for_citations(self):
+        result = run("Login", "I cannot log in to the portal")
+        precedent = replace(
+            result.retrieval.results[0],
+            answer="Reset <name>.\nUse <tel_num>.",
+        )
+        retrieval = replace(
+            result.retrieval,
+            results=[precedent] + result.retrieval.results[1:],
+        )
+        draft = DraftResult(
+            "Use the reset flow [%s]." % precedent.ticket_id, "en",
+            [precedent.ticket_id], [], True, OUTCOME_OK, 1,
+        )
+        view = ticket_summary(replace(result, retrieval=retrieval, draft=draft))
+        self.assertEqual(view["cited_answers"], {
+            precedent.ticket_id: "Reset .\nUse .",
+        })
 
     def test_operator_overrides_only_change_display_labels(self):
         result = run("VPN", "The VPN has a total outage.")

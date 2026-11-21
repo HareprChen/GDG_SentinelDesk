@@ -1,14 +1,15 @@
 import os
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
 from streamlit.testing.v1 import AppTest
 
 from src import classifier, generator, judge, pipeline
-from src.interfaces import (GR5, OUTCOME_MODEL_UNAVAILABLE, OUTCOME_VALIDATION_FAILED,
-                            Reason, STATUS_AUTO, DraftResult)
+from src.interfaces import (GR5, OUTCOME_MODEL_UNAVAILABLE, OUTCOME_OK,
+                            OUTCOME_VALIDATION_FAILED, Reason, STATUS_AUTO, DraftResult)
 from src.sentineldesk import split
 
 
@@ -101,6 +102,43 @@ class TestOfflineDemo(unittest.TestCase):
                                     for item in app.error))
                 self.assertTrue(any(item.label == "Escalated" and item.value == "0"
                                     for item in app.metric))
+
+    def test_cited_draft_links_to_cleaned_historical_answer(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        with mock.patch.dict(os.environ, {"SENTINEL_OFFLINE": "1"}):
+            result = pipeline.run("Login", "I cannot log in to the portal.")
+        precedent = replace(
+            result.retrieval.results[0],
+            answer="Reset <name>.\nUse the password page.",
+        )
+        result = replace(
+            result,
+            retrieval=replace(
+                result.retrieval,
+                results=[precedent] + result.retrieval.results[1:],
+            ),
+        )
+        draft = DraftResult(
+            "Use the password reset flow [%s]." % precedent.ticket_id, "en",
+            [precedent.ticket_id], [],
+            True, OUTCOME_OK, 1,
+        )
+        result = replace(result, draft=draft)
+        with mock.patch.object(pipeline, "run", return_value=result):
+            app = AppTest.from_file(str(app_path)).run()
+            app.text_area[0].set_value("I cannot log in to the portal.")
+            app.button[0].click()
+            app.run()
+
+        self.assertFalse(app.exception)
+        self.assertTrue(any(
+            "[%s](#past-answer-%s)" % (precedent.ticket_id, precedent.ticket_id) in item.value
+            for item in app.markdown
+        ))
+        self.assertTrue(any(
+            item.value == "Reset .\nUse the password page."
+            for item in app.text
+        ))
 
     def test_validation_failure_keeps_triage_and_retrieval_visible(self):
         failed = DraftResult(
