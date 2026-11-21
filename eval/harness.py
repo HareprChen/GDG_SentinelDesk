@@ -27,8 +27,18 @@ LLM_MODES = ("offline", "offline_nofallback", "grounded", "echo", "rogue", "cras
 
 
 def is_stub(module) -> bool:
-    """True while a stream's module is still the PR #30 stub (its docstring starts with STUB)."""
-    return (getattr(module, "__doc__", "") or "").lstrip().startswith("STUB")
+    """True while a stream's module is still the PR #30 stub: its docstring starts with STUB, or
+    it falls back to a stub at run time because its trained artifact is missing (e.g. triage
+    exposes model_path() and uses _stub_triage until artifacts/triage_model.joblib exists)."""
+    if (getattr(module, "__doc__", "") or "").lstrip().startswith("STUB"):
+        return True
+    model_path = getattr(module, "model_path", None)
+    if callable(model_path):
+        try:
+            return not model_path().exists()
+        except Exception:
+            return True
+    return False
 
 
 def stub_streams() -> List[str]:
