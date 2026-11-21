@@ -50,5 +50,5 @@ Learns type, queue and priority from kb_train and returns calibrated probabiliti
 
 ## Review flags
 
-- [REVIEW NEEDED] Team decision (PRD Q6): the gate thresholds in `src/gate.py` are still the placeholders. At those values GR2 alone escalates about 60% and GR1 catches 56.5% of high Incidents. The sweeps above are the evidence; the team picks the recall / escalation trade-off.
-- [REVIEW NEEDED] Anchor AN05 (outage, no subject) gets p_high 0.38, so GR1 misses it at tau 0.5 (GR2 still escalates it). Do not tune tau to the anchor; pick it from the sweep.
+- Decided 2026-11-21 (`docs/decisions.md`): GR1 0.35 and GR2 0.35, from the sweeps above. GR1 + GR2 send 50.0% to a person, catch 86.0% of high Incidents; GR2 fires almost only on queue uncertainty (98.8%); German tickets escalate more (56.7% vs 47.0% English).
+- [REVIEW NEEDED] The model file is local (`artifacts/`, git-ignored). The demo machine must run `python -m src.classifier train` (about 3 minutes) or receive the file (S5 #27); without it `triage()` falls back to the STUB.
