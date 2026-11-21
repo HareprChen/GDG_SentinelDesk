@@ -1,7 +1,6 @@
-"""STUB triage module. Owner: Stream 2 (Triage & Gate). Issues: #8, #9, #10, #11. Interface: #2.
-produced-by: architect-worker | issue: #2 | date: 2026-11-21
-Stream 2 replaces the STUB bodies. Inputs are subject and body ONLY (FR-T2). Never reads the
-dataset's `language` column.
+"""Triage module. Owner: Stream 2 (Triage & Gate). Issues: #8, #9, #10, #11. Interface: #2.
+triage() uses the trained classifier (src/classifier.py) when its model file exists, else a STUB.
+Inputs are subject and body ONLY (FR-T2). Never reads the dataset's `language` column.
 """
 import re
 from typing import Optional, Tuple
@@ -91,8 +90,33 @@ def _detect_wordlist(cleaned: str) -> Tuple[str, float]:
     return code, conf
 
 
+_MODEL = None          # cached classifier.TriageModel
+_MODEL_FROM = None     # path it was loaded from
+
+
+def model_path():
+    """Where the trained model lives (classifier.MODEL_PATH; tests may point it elsewhere)."""
+    from . import classifier
+    return classifier.MODEL_PATH
+
+
 def triage(subject: Optional[str], body: Optional[str]) -> TriageResult:
-    """STUB (fake values). subject None/""/whitespace is fine. Raises only on a real model error.
+    """Real model when artifacts/triage_model.joblib exists (#8, trained on kb_train); otherwise
+    the STUB below, for development before #3 lands. A model file that exists but fails to load
+    RAISES, so the pipeline escalates with GR7 instead of quietly using fake numbers.
+    subject None/""/whitespace/NaN is fine."""
+    global _MODEL, _MODEL_FROM
+    path = model_path()
+    if path.exists():
+        if _MODEL is None or _MODEL_FROM != path:
+            from . import classifier
+            _MODEL, _MODEL_FROM = classifier.load(path), path
+        return _MODEL.predict(subject, body)
+    return _stub_triage(subject, body)
+
+
+def _stub_triage(subject: Optional[str], body: Optional[str]) -> TriageResult:
+    """STUB (fake values), used only while no trained model exists.
     Demo hook: body containing 'outage' or 'ausfall' returns high + Incident so GR1 can be seen."""
     text = ticket_text(subject, body)
     lang, lang_conf = detect_language(text)

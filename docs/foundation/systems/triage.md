@@ -12,13 +12,13 @@ Predicts type, queue and priority with confidences, and detects language from te
 
 ## Interfaces
 
-- `triage(subject, body) -> TriageResult`: STUB returns fixed fake values. Demo hook: body with 'outage' or 'ausfall' gives high + Incident so GR1 fires.
+- `triage(subject, body) -> TriageResult`: uses the trained classifier (`src/classifier.py`, #8) when `artifacts/triage_model.joblib` exists; otherwise the STUB `_stub_triage` (fixed fake values; body with 'outage' or 'ausfall' gives high + Incident). A model file that fails to load raises, so the pipeline escalates with GR7.
 - `detect_language(text) -> Tuple[str, float]`: REAL (#10). Primary: lingua-language-detector 2.2.0 (team-approved, pinned in `requirements.txt`), limited to en/de; top confidence below `LINGUA_CONF_FLOOR` (0.75, PLACEHOLDER) gives `unknown`. Fallback: a word list (words found only in English or only in German, plus umlauts as a capped hint; `LANG_CONF_FLOOR` 0.5 and `MIN_LANG_EVIDENCE` 3, PLACEHOLDERS), used when lingua is not installed or errors at run time. `LANG_BACKEND` says which is live. Never raises (None, NaN, empty, no letters).
 - `conf_overall` proposed as min of the three confidences (FR-T1: team must write the rule down).
 
 ## Connects to
 
-- Uses: data (`clean`, `ticket_text`); interfaces (`TriageResult`); lingua-language-detector (optional)
+- Uses: classifier (saved model); data (`clean`, `ticket_text`); interfaces (`TriageResult`); lingua-language-detector (optional)
 - Used by: pipeline, gate (consumes result), generator (language)
 
 ## Gotchas
@@ -37,4 +37,4 @@ Predicts type, queue and priority with confidences, and detects language from te
 ## Review flags
 
 - [REVIEW NEEDED] G5 not measured yet: needs 50 hand-labelled bodies and the per-language draft check (#10 box 2) after #3 and Stream 4. Tune `LINGUA_CONF_FLOOR`, `LANG_CONF_FLOOR` and `MIN_LANG_EVIDENCE` on kb_train only; Stream 6's anchor suite (#43) will also check the language per ticket.
-- [REVIEW NEEDED] triage() classifier is still a STUB (#8, #9); language detection is real; re-check when the real module lands and the team agrees the interface.
+- [REVIEW NEEDED] classifier code is real (#8) but not trained until #3; triage() uses the STUB until the model file exists; language detection is real; re-check when the real module lands and the team agrees the interface.
