@@ -21,6 +21,14 @@ class TestConsole(unittest.TestCase):
         self.assertIn(view["status"], ("Auto-Draft Ready", "Escalate"))
         self.assertIsInstance(view["reasons"], list)
         self.assertIsInstance(view["caveat"], str)
+        self.assertEqual(set(view["confidence"]), {"type", "queue", "priority", "overall"})
+        self.assertGreaterEqual(view["latency_ms"], 0)
+        self.assertIsInstance(view["timings_ms"], dict)
+        self.assertIsInstance(view["precedents"], list)
+        self.assertIsInstance(view["cited_ids"], list)
+        if view["precedents"]:
+            self.assertEqual(
+                set(view["precedents"][0]), {"ticket_id", "similarity", "snippet"})
 
 
 if __name__ == "__main__":
