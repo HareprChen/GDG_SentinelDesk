@@ -99,7 +99,46 @@ def _ensure_split() -> None:
         return
     raw = split.load_raw()
     kb_train_df, test_df = split.make_split(raw)
-    split.save_split(kb_train_df, test_df, out_dir=processed)
+    split.save_split(kb_train_df, test_df, out_dir=processed,
+                     source_sha256=split.file_sha256(split.RAW_PATH))
+
+
+_SHA_CACHE: Dict[Tuple[str, int, int], str] = {}
+
+
+def _raw_sha256(path: Path) -> str:
+    """sha256 of the raw CSV, cached by (path, mtime, size) so validation stays cheap."""
+    stat = path.stat()
+    key = (str(path), stat.st_mtime_ns, stat.st_size)
+    if key not in _SHA_CACHE:
+        _SHA_CACHE[key] = split.file_sha256(path)
+    return _SHA_CACHE[key]
+
+
+def _check_split_source(manifest: dict) -> None:
+    """Refuse a saved split built from a different raw file than the current one.
+
+    Catches a split saved before the source was pinned from the 61,765-row
+    load_dataset() mix: its manifest has no source_sha256 and is not the canonical
+    28,587-row split. With no local raw CSV (offline demo), the split must come from
+    the canonical file.
+    """
+    raw = split.RAW_PATH
+    expected = _raw_sha256(raw) if raw.is_file() else split.CANONICAL_SHA256
+    recorded = manifest.get("source_sha256")
+    if (recorded is None and expected == split.CANONICAL_SHA256
+            and manifest.get("total_rows") == split.CANONICAL_ROWS
+            and manifest.get("split_hash_sha256") == split.CANONICAL_SPLIT_HASH):
+        return  # saved before source_sha256 existed, but it is the canonical 28,587-row split
+    if recorded != expected:
+        found = ("no source_sha256 (saved before the source was pinned)" if recorded is None
+                 else "source_sha256 %s..." % str(recorded)[:12])
+        raise ValueError(
+            "saved split in %s does not match the raw dataset: manifest has %s, expected "
+            "%s... (%s). Delete %s and rerun `python -m sentineldesk.split` to rebuild it; "
+            "rebuild any index or model trained on the old split."
+            % (split.PROCESSED_DIR, found, expected[:12],
+               raw if raw.is_file() else split.HF_FILE, split.PROCESSED_DIR))
 
 
 def _read_manifest() -> dict:
@@ -126,6 +165,7 @@ def _validate_split(kb_train_path: Path, test_path: Path) -> None:
     if overlap:
         raise ValueError("train and holdout ids overlap: %s" % sorted(overlap)[:5])
     manifest = _read_manifest()
+    _check_split_source(manifest)
     if len(train_ids) != manifest.get("kb_train_rows") or len(test_ids) != manifest.get("test_rows"):
         raise ValueError("split files do not match split_manifest.json row counts")
     digest = split.split_hash(

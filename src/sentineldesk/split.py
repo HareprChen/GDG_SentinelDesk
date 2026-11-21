@@ -35,6 +35,10 @@ HF_DATASET = "Tobi-Bueck/customer-support-tickets"
 HF_FILE = "aa_dataset-tickets-multi-lang-5-2-50-version.csv"
 CANONICAL_ROWS = 28_587
 CANONICAL_SHA256 = "f187c090e59581c2bbf3aa1377c8db4dd647464ecf2ae51bf8966e42e0ed6bc0"
+# split_hash() of the canonical file's split (22,869 / 5,718). Used only to accept a split
+# saved before manifests recorded source_sha256. split_hash() covers the id sequence, which
+# depends only on the row count, so it cannot by itself prove which file was used.
+CANONICAL_SPLIT_HASH = "0908a3d55c1bbba8e2da8eec3d2b5ab73962d90efcbbbbc6c142fc48789042b0"
 
 REQUIRED_COLUMNS = ("subject", "body", "answer", "type", "queue", "priority")
 TYPES = frozenset({"Incident", "Request", "Problem", "Change"})
@@ -137,8 +141,13 @@ def save_split(
     kb_train_df: pd.DataFrame,
     test_df: pd.DataFrame,
     out_dir: str | Path = PROCESSED_DIR,
+    source_sha256: str | None = None,
 ) -> dict:
-    """Write kb_train.csv, test.csv and split_manifest.json. Returns the manifest."""
+    """Write kb_train.csv, test.csv and split_manifest.json. Returns the manifest.
+
+    ``source_sha256`` is the sha256 of the raw CSV the split was made from. Readers in
+    ``src/data.py`` refuse a saved split whose manifest lacks it or names another file.
+    """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     kb_train_df.to_csv(out_dir / "kb_train.csv", index=False)
@@ -151,6 +160,8 @@ def save_split(
         "test_rows": len(test_df),
         "split_hash_sha256": split_hash(kb_train_df, test_df),
     }
+    if source_sha256 is not None:
+        manifest["source_sha256"] = source_sha256
     (out_dir / "split_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
 
@@ -162,7 +173,7 @@ def main() -> None:
               f"(sha256 differs); ticket ids will not match the team's split.",
               file=sys.stderr)
     kb_train_df, test_df = make_split(df)
-    manifest = save_split(kb_train_df, test_df)
+    manifest = save_split(kb_train_df, test_df, source_sha256=file_sha256(RAW_PATH))
     print(json.dumps(manifest, indent=2))
 
 

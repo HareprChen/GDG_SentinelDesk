@@ -31,6 +31,7 @@ Cleans raw ticket text and joins subject and body the one agreed way. Owns the k
 - Subject can be None, empty or whitespace; always go through `ticket_text`, never concatenate by hand.
 - The dataset `language` column is never used anywhere.
 - Source is one file: `aa_dataset-tickets-multi-lang-5-2-50-version.csv` (28,587 rows, sha256 `f187c090…`, `split.HF_FILE`). `load_raw()` downloads only that file; never `load_dataset(HF_DATASET)`, whose train split joins all three repo CSVs (61,765 rows, incl. a German file with no answer/type, 5 priorities, 42 queues, and a 20k file repeating 8,395 bodies). `validate_raw()` rejects a cached mix; delete `data/raw/tickets.csv` and `data/processed/` and rerun.
+- The split manifest records `source_sha256` (the raw CSV's sha256). Every reader (`load_split`, `split_hash`, `kb_train_ids`, `load_holdout_labels`) refuses a saved split whose source differs from the current raw file, or from the canonical file when no raw CSV is present. Older manifests without the field pass only if they are the canonical 28,587-row split (`split.CANONICAL_SPLIT_HASH`). Note `split_hash` covers only the id sequence, which depends on the row count alone, so `source_sha256` is what identifies the file.
 
 ## Review flags
 

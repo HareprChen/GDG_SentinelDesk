@@ -79,6 +79,81 @@ class TestDataSplit(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "overlap"):
             data.load_split()
 
+    def test_manifest_records_source_sha256(self):
+        data.load_split()
+        manifest = json.loads((self.processed_dir / "split_manifest.json").read_text())
+        self.assertEqual(manifest["source_sha256"], split.file_sha256(self.raw_path))
+
+    def test_split_saved_without_source_is_rejected(self):
+        # A split saved before source_sha256 existed, e.g. from the 61,765-row mix.
+        data.load_split()
+        manifest_path = self.processed_dir / "split_manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        del manifest["source_sha256"]
+        manifest_path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "saved before the source was pinned"):
+            data.load_split()
+        with self.assertRaisesRegex(ValueError, "does not match the raw dataset"):
+            data.kb_train_ids()
+
+    def test_split_from_a_different_raw_file_is_rejected(self):
+        data.load_split()
+        _raw_rows(30).to_csv(self.raw_path, index=False)  # raw file replaced after the split
+        with self.assertRaisesRegex(ValueError, "does not match the raw dataset"):
+            data.load_split()
+
+    def test_without_raw_file_split_must_come_from_canonical_file(self):
+        data.load_split()
+        missing = Path(self.temp.name) / "missing.csv"
+        with mock.patch.object(split, "RAW_PATH", missing):
+            with self.assertRaisesRegex(ValueError, "does not match the raw dataset"):
+                data.load_split()
+        manifest_path = self.processed_dir / "split_manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest["source_sha256"] = split.CANONICAL_SHA256
+        manifest_path.write_text(json.dumps(manifest))
+        with mock.patch.object(split, "RAW_PATH", missing):
+            kb_train, holdout = data.load_split()
+        self.assertEqual((len(kb_train), len(holdout)), (16, 4))
+
+
+class TestLegacyCanonicalSplit(unittest.TestCase):
+    """A 28,587-row split saved before manifests had source_sha256 is still accepted."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.processed_dir = root / "processed"
+        self.processed_dir.mkdir()
+        n = split.CANONICAL_ROWS
+        ids = pd.DataFrame({"ticket_id": ["TKT-%05d" % i for i in range(n)]})
+        cut = int(n * split.TRAIN_FRACTION)
+        ids.iloc[:cut].to_csv(self.processed_dir / "kb_train.csv", index=False)
+        ids.iloc[cut:].to_csv(self.processed_dir / "test.csv", index=False)
+        self.manifest = {"random_state": 42, "train_fraction": 0.8, "total_rows": n,
+                         "kb_train_rows": cut, "test_rows": n - cut,
+                         "split_hash_sha256": split.CANONICAL_SPLIT_HASH}
+        for patcher in (mock.patch.object(split, "RAW_PATH", root / "missing.csv"),
+                        mock.patch.object(split, "PROCESSED_DIR", self.processed_dir)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _write_manifest(self, **changes):
+        manifest = dict(self.manifest, **changes)
+        (self.processed_dir / "split_manifest.json").write_text(json.dumps(manifest))
+
+    def test_canonical_hash_matches_the_split(self):
+        self._write_manifest()
+        self.assertEqual(data.split_hash(), split.CANONICAL_SPLIT_HASH)
+        self.assertEqual(len(data.kb_train_ids()), 22_869)
+
+    def test_legacy_split_with_other_row_count_is_rejected(self):
+        # The 61,765-row mix: different hash and total, no source_sha256.
+        self._write_manifest(total_rows=61_765, split_hash_sha256="e429" + "0" * 60)
+        with self.assertRaisesRegex(ValueError, "does not match the raw dataset"):
+            data.kb_train_ids()
+
 
 if __name__ == "__main__":
     unittest.main()
