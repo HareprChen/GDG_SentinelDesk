@@ -8,9 +8,9 @@
 |---|---|---|---|
 | Lotto | 1–3: cover, background, problem | 3 | 0:00–0:45 |
 | Michael | 4–5: solution, clean and split the data | 2 | 0:45–1:20 |
-| Harper | 6–8: engine, pull it apart, safety gate | 3 | 1:20–2:20 |
+| Harper | 6–7: engine, pull it apart | 2 | 1:20–2:00 |
 | Coco | 9–10: what “grounded” means, live demo (Michael at the keyboard) | 2 | 2:20–4:20 |
-| Prabesh | 11–12: risks, metrics | 2 | 4:20–5:00 |
+| Prabesh | 8, 11–12: safety gate, risks, metrics | 3 | 2:00–2:20, 4:20–5:00 |
 
 ## Brief coverage: must-haves first, bonus only if time
 
@@ -36,7 +36,7 @@ Hi, I’m Lotto. We’re Harper, Coco, Lotto, Prabesh and Michael, and this is S
 
 TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · clean and split 0:20 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks 0:15 · metrics 0:25.
 
-WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Michael 4–5 (0:45–1:20) · Harper 6–8 (1:20–2:20) · Coco 9–10, incl. live demo with Michael at the keyboard (2:20–4:20) · Prabesh 11–12 (4:20–5:00).
+WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Michael 4–5 (0:45–1:20) · Harper 6–7 (1:20–2:00) · Prabesh 8 (2:00–2:20) · Coco 9–10, incl. live demo with Michael at the keyboard (2:20–4:20) · Prabesh 11–12 (4:20–5:00).
 
 ## 2. Background: what 28,587 past tickets told us
 
@@ -94,10 +94,12 @@ Pulled apart, each layer does one job and can be tested on its own.
 
 The one in the middle matters most: the safety gate is plain code, not AI. The AI can add a reason to escalate, but it can never remove one, so it can’t talk its way past the gate.
 
+Hand over: “Prabesh, what does the gate check?”
+
 ## 8. What the safety gate checks on every ticket
 
 [2:00 – 2:20 · about 20 seconds]
-SPEAKER: Harper (classifier and safety gate)
+SPEAKER: Prabesh (search and wrap-up)
 
 The gate checks six things on every ticket: the outage rule, low confidence, no close match in past tickets, unsupported asks like refunds, prices or SLAs, tickets too thin to read, and prompt injection, which is instructions hidden inside a ticket.
 
