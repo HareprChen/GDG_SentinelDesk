@@ -52,7 +52,7 @@ Read it: we detect English or German from the words themselves.
 
 Sort it: a classifier, a small model trained on past tickets, predicts the type, the queue (which department handles it) and the priority (high, medium or low), and says how sure it is.
 
-Check it: the blue layer is the safety gate. It’s plain rules, not AI. Outages, low confidence, refund or SLA requests, and hidden instructions all go to a human, with the reason shown. The AI can never overrule it.
+Check it: the safety gate, the solid dark-blue box in the drawing. It’s plain rules, not AI. Outages, low confidence, refund or SLA requests, and hidden instructions all go to a human, with the reason shown. The AI can never overrule it.
 
 Look it up: we find the five most similar solved tickets. That’s called RAG, retrieval-augmented generation: look up the facts before you write.
 
@@ -153,7 +153,7 @@ Here’s the same product as an exploded diagram. As the slide comes in, the lay
 
 Why build it in layers? Because each one does a single job, and we can test each one on its own. If something goes wrong, we know which layer to look at.
 
-The most important design choice is the blue layer. The safety gate is plain code, not AI. The AI is allowed to add a reason to escalate a ticket, but it can never remove one. So no matter how persuasive the AI sounds, it can’t talk its way past the gate.
+The most important design choice is the safety gate, the solid dark-blue box in the middle. It is plain code, not AI. The AI is allowed to add a reason to escalate a ticket, but it can never remove one. So no matter how persuasive the AI sounds, it can’t talk its way past the gate.
 
 ## 12. What “grounded” means
 
