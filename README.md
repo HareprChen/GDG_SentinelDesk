@@ -2,63 +2,55 @@
 
 SentinelDesk is a support-ticket triage, retrieval, and grounded-reply pipeline.
 
-## Quickstart (judges: clone and run)
+## Quickstart and integration status
 
-Needs Python 3.11+ and about 1 GB of disk. Tested from a fresh clone on Linux with Python 3.13.
+Streams 1, 2, 4, 5 and 6 are wired through `src.pipeline.TriagePipeline`. **Stream 3 is
+still pending PR #69:** the retriever on this branch returns development fixtures, not real
+historical evidence. The complete product is not demo-ready until that PR lands and its index
+is built. Do not use the development output as a customer reply or report it as real metrics.
+
+Needs Python 3.11+. Clone the repository, then install the existing pins:
 
 ```bash
 git clone https://github.com/lottooooo/GDG_SentinelDesk.git
 cd GDG_SentinelDesk
-python3 -m venv .venv && . .venv/bin/activate
-python -m pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[data,console,dev]" -r requirements.txt
+python scripts/train.py --triage-only
 ```
 
-1. **Data split** (downloads one CSV from Hugging Face, about 3 s):
+The preparation command downloads the canonical dataset if needed, verifies the frozen split,
+and trains all three calibrated classifier heads using only `kb_train`. It does not score the
+holdout or call Gemini. Re-running verifies and reuses the same split. `--triage-only` explicitly
+leaves retrieval unfinished; the default command refuses to claim success while its builder
+is absent.
 
-   ```bash
-   python -m src.sentineldesk.split
-   ```
+After the teammate's retrieval PR is merged, install its documented retrieval dependencies and
+run the full preparation command (which calls the stream's `build()` API):
 
-2. **Train the triage model** on `kb_train` only (about 2 minutes on a laptop CPU; writes the
-   git-ignored `artifacts/triage_model.joblib`):
+```bash
+python scripts/train.py
+python -m src.demo_bundle check
+```
 
-   ```bash
-   python -m src.classifier train
-   ```
+For live drafting, copy `.env.example` to `.env` and set `GEMINI_API_KEY` locally. `.env` is
+git-ignored. The model defaults to `gemini-2.5-flash`; override it with `SENTINEL_MODEL` in the
+shell before launching. Ticket text and retrieved answers are sent to Gemini when generation
+runs; see `src/pii.py` for the optional masking configuration. No reply is sent to a customer.
 
-3. **Optional: live drafts.** Put `GEMINI_API_KEY=...` in a `.env` file at the repo root (it
-   is never committed). Without a key, every ticket still gets triage, the escalation badge and
-   precedents; the draft is withheld with "No draft available".
+Launch with `streamlit run app.py`. Select a reply language when detection is uncertain.
+Every draft is marked as unsent. Missing/invalid reports and reports produced with stub streams
+are not displayed as holdout metrics. The development console can still be opened while
+retrieval is pending, but `demo_bundle check` fails until real retrieval is available.
 
-4. **Run the console** and paste any ticket:
+The console, evaluation and demo rehearsal use the same `TriagePipeline`. See
+[the demo runbook](docs/launch/demo_runbook.md) for the timed script and rehearsal checklist.
 
-   ```bash
-   streamlit run app.py
-   ```
+Run `python -m pytest -q` after preparing the split. The tests pass with or without
+`artifacts/triage_model.joblib`; test classifier quality separately with the trained model and
+S6 evaluation. Do not change gate thresholds to satisfy tests.
 
-5. **Evaluate on the holdout** (two phases, labels are read only in phase 2; about 2 minutes,
-   no network, no API cost). The report lands in `artifacts/eval/report.md`:
-
-   ```bash
-   python -m eval.run_e2e predict
-   python -m eval.run_e2e score
-   ```
-
-6. **Tests** (offline; need pytest and the package installed in editable mode):
-
-   ```bash
-   python -m pip install pytest -e .
-   python -m pytest -q
-   ```
-
-   They pass with or without `artifacts/triage_model.joblib`.
-
-**Known gap:** the retrieval index (Stream 3) is still a stub on `main`, so precedent ids and
-snippets are placeholders and the console shows a warning until it lands.
-
-The console, the evaluation and the demo rehearsal all call the same
-`src.pipeline.TriagePipeline.run`, so what you test live is what we measured (PRD NFR-14).
-The demo script and rehearsal checklist are in [docs/launch/demo_runbook.md](docs/launch/demo_runbook.md).
 
 ## Dataset
 
@@ -86,8 +78,15 @@ Labels are loose (39% are 'high') and the data looks templated. Scores describe 
 
 ## Evaluation
 
-The holdout evaluation is in the Quickstart (step 5); `eval/README.md` explains every report
-section. Other offline checks:
+After all real artifacts are available, write predictions first and score labels second:
+
+```bash
+python -m eval.run_e2e predict
+python -m eval.run_e2e score
+```
+
+The report is `artifacts/eval/report.md`; `eval/README.md` explains each section. While retrieval
+is stubbed, reports are development diagnostics, not product quality measurements. Other offline checks:
 
 ```bash
 python3 -m eval.anchors -v          # 54 hand-written en/de golden tickets
@@ -97,10 +96,9 @@ python3 -m eval.rehearse_demo       # the live-demo tickets, twice (see the demo
 
 ## Console
 
-Install the console dependencies and start the Streamlit demo:
+Complete the preparation above, then start the Streamlit demo:
 
 ```bash
-python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
