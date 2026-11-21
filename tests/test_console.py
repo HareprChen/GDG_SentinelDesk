@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 
 from src.console import (display_subject, load_holdout_escalation_summary,
-                         session_escalation_summary, ticket_summary)
-from src.interfaces import NO_SUBJECT
+                         session_escalation_summary, threshold_preview, ticket_summary)
+from src.interfaces import GR2, GR3, NO_SUBJECT, Thresholds
 from src.pipeline import run
 
 
@@ -49,6 +49,21 @@ class TestConsole(unittest.TestCase):
         self.assertEqual(view["status"], result.gate.status)
         self.assertEqual(view["overrides"], {
             "type": "Request", "queue": "IT Support", "priority": "low"})
+
+    def test_threshold_preview_changes_badge_without_changing_metrics(self):
+        result = run("Login", "I cannot log in to the customer portal")
+        original_gate = result.gate
+        original_metrics = session_escalation_summary([result])
+
+        confidence_preview = threshold_preview(result, Thresholds(tau_confidence=1.0))
+        similarity_preview = threshold_preview(result, Thresholds(tau_retrieval=1.0))
+
+        self.assertIn(GR2, [reason.code for reason in confidence_preview.reasons])
+        self.assertIn(GR3, [reason.code for reason in similarity_preview.reasons])
+        self.assertNotEqual(confidence_preview.status, result.gate.status)
+        self.assertNotEqual(similarity_preview.status, result.gate.status)
+        self.assertIs(result.gate, original_gate)
+        self.assertEqual(session_escalation_summary([result]), original_metrics)
 
     def test_session_escalation_share_and_groups(self):
         results = [

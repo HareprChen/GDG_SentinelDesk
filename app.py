@@ -1,13 +1,15 @@
 """Streamlit console skeleton for SentinelDesk."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import streamlit as st
 
-from src import classifier, offline, retriever
+from src import classifier, gate, offline, retriever
 from src.console import (PRIORITY_OPTIONS, QUEUE_OPTIONS, TYPE_OPTIONS,
                          load_holdout_escalation_summary, session_escalation_summary,
-                         ticket_summary)
+                         threshold_preview, ticket_summary)
+from src.interfaces import Thresholds
 from src.pipeline import run
 
 
@@ -23,6 +25,17 @@ index_path = getattr(retriever, "INDEX_PATH", None)
 if index_path is None or not Path(index_path).is_file():
     st.warning("Pre-built retrieval index is unavailable; the pipeline's development retrieval "
                "fallback is active.")
+with st.sidebar:
+    st.subheader("Judge threshold preview")
+    st.caption("Demo-only preview. Evaluation and session metrics keep the fixed pipeline thresholds.")
+    tau_confidence = st.slider(
+        "Confidence threshold", min_value=0.0, max_value=1.0,
+        value=gate.CONF_FLOOR, step=0.01, format="%.2f", key="preview_tau_confidence",
+    )
+    tau_retrieval = st.slider(
+        "Similarity threshold", min_value=0.0, max_value=1.0,
+        value=gate.RETRIEVAL_FLOOR, step=0.01, format="%.2f", key="preview_tau_retrieval",
+    )
 st.session_state.setdefault("ticket_results", [])
 st.session_state.setdefault("latest_ticket_result", None)
 
@@ -48,10 +61,14 @@ if submitted:
 
 if st.session_state.latest_ticket_result is not None:
     result = st.session_state.latest_ticket_result
-    predicted = ticket_summary(result)
+    preview_decision = threshold_preview(
+        result, Thresholds(tau_confidence=tau_confidence, tau_retrieval=tau_retrieval))
+    preview_result = replace(result, gate=preview_decision)
+    predicted = ticket_summary(preview_result)
     st.subheader("Operator triage review")
     st.caption("Overrides affect the displayed labels only. They are not saved and do not "
-               "change the automated escalation decision.")
+               "change the pipeline decision. The sidebar threshold preview changes the badge "
+               "and reasons only; it does not rerun the ticket or alter session/evaluation metrics.")
     override_cols = st.columns(3)
     options_by_field = {
         "type": (predicted["type"],) + tuple(
@@ -75,7 +92,7 @@ if st.session_state.latest_ticket_result is not None:
         field: value for field, value in selected.items()
         if value and value != predicted["predicted"][field]
     }
-    view = ticket_summary(result, overrides=overrides)
+    view = ticket_summary(preview_result, overrides=overrides)
     if view["status"] == "Auto-Draft Ready":
         st.success("Auto-Draft Ready")
     else:
