@@ -1,0 +1,6 @@
+# Pinned dependencies. Ask the team before adding one (first_prompt.md).
+# Install: python -m pip install -r requirements.txt
+
+# Stream 2, #10 language detection (PRD ST6). Optional at run time: src/triage.py falls back
+# to a word list if it is missing. About 170 MB.
+lingua-language-detector==2.2.0

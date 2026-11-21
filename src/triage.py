@@ -10,12 +10,24 @@ from .data import clean, ticket_text
 from .interfaces import LANG_DE, LANG_EN, LANG_UNKNOWN, TriageResult
 
 # ---- Language detection (#10; FR-G4, NFR-4, ST6, G5) -----------------------------------------
-# Word-list detector, stdlib only. Reads the ticket TEXT only, never the dataset's `language`
-# column (wrong in about 1 in 8 rows). Restricted to en/de. Returns "unknown" when the evidence is
-# thin or tied, so the operator can pick (language_override). lingua-py (PRD ST6) is the proposed
-# upgrade once the team approves the dependency; keep this as the fallback either way.
-# The lists hold only words that are common in one language and rare in the other: words shared
-# by both (in, an, so, was, will, also, man, die/the as names...) are left out on purpose.
+# Reads the ticket TEXT only, never the dataset's `language` column (wrong in about 1 in 8 rows).
+# Restricted to en/de. Returns "unknown" when unsure, so the operator can pick (language_override).
+# Primary: lingua-language-detector (PRD ST6, team-approved, pinned in requirements.txt), limited
+# to English and German. Fallback: the word list below, used only if lingua is not installed, so
+# the demo never dies on a missing package. LANG_BACKEND says which one is live.
+try:  # optional import: the fallback keeps every test and the demo working without it
+    from lingua import Language, LanguageDetectorBuilder
+    _LINGUA = LanguageDetectorBuilder.from_languages(Language.ENGLISH, Language.GERMAN).build()
+    _LINGUA_CODES = {Language.ENGLISH: LANG_EN, Language.GERMAN: LANG_DE}
+except Exception:  # ImportError, or a broken native wheel
+    _LINGUA = None
+LANG_BACKEND = "lingua" if _LINGUA is not None else "wordlist"
+LINGUA_CONF_FLOOR = 0.75  # PLACEHOLDER: lingua's top share below this -> "unknown". Ambiguous
+                          # tickets ("VPN Problem", "Reset password") score 0.6-0.7. Check on G5.
+
+# Word-list fallback, stdlib only. The lists hold only words that are common in one language and
+# rare in the other: words shared by both (problem, system, team, login, update, error, was,
+# also...) are left out on purpose.
 _EN_WORDS = frozenset("""
 the and is are was were be been have has had not this that these those with for from your you
 our we they it its can cannot could would should please thank thanks hello hi dear regards
@@ -35,13 +47,37 @@ konto rechnung kunden dienst seite
 _WORD_RE = re.compile(r"[a-zäöüß']+")
 _DE_CHARS_RE = re.compile(r"[äöüß]")
 MIN_LANG_EVIDENCE = 3    # PLACEHOLDER: hits needed for full confidence; check on kb_train (G5).
-LANG_CONF_FLOOR = 0.5    # PLACEHOLDER: below this the result is "unknown" (operator picks).
+LANG_CONF_FLOOR = 0.5    # PLACEHOLDER: below this the word list says "unknown" (operator picks).
 
 
 def detect_language(text: Optional[str]) -> Tuple[str, float]:
     """Returns (code, confidence); code in {"en", "de", "unknown"}; confidence 0..1. Text only.
-    Never raises: None, NaN, "" or text with no language words give ("unknown", 0.0)."""
-    words = _WORD_RE.findall(clean(text).lower())
+    Never raises: None, NaN, "" or text with no letters give ("unknown", 0.0). Uses lingua when
+    installed, else the word list; if lingua errors at run time, falls back to the word list."""
+    cleaned = clean(text)
+    if not _WORD_RE.search(cleaned.lower()):
+        return LANG_UNKNOWN, 0.0
+    if _LINGUA is not None:
+        try:
+            return _detect_lingua(cleaned)
+        except Exception:
+            pass
+    return _detect_wordlist(cleaned)
+
+
+def _detect_lingua(cleaned: str) -> Tuple[str, float]:
+    values = _LINGUA.compute_language_confidence_values(cleaned)
+    if not values or values[0].value <= 0.0:
+        return LANG_UNKNOWN, 0.0
+    top = values[0]
+    conf = round(float(top.value), 3)
+    if conf < LINGUA_CONF_FLOOR:
+        return LANG_UNKNOWN, conf
+    return _LINGUA_CODES[top.language], conf
+
+
+def _detect_wordlist(cleaned: str) -> Tuple[str, float]:
+    words = _WORD_RE.findall(cleaned.lower())
     en = sum(w in _EN_WORDS for w in words)
     de = sum(w in _DE_WORDS for w in words)
     de += min(2, len(_DE_CHARS_RE.findall(" ".join(words))))  # umlauts / ß: capped extra hint
