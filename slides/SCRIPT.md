@@ -8,7 +8,7 @@
 
 Hi, we’re Harper, Coco, Lotto, Prabesh and Michael, and this is SentinelDesk: a copilot for IT helpdesks that knows when NOT to answer.
 
-TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:20 · problem 0:30 · solution 0:15 · engine 0:35 · demo 2:10 · metrics 0:30 · risks 0:20 · close 0:10. Slides after “Thank you” are a Q&A appendix.
+TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:20 · problem 0:30 · solution 0:15 · engine 0:35 · demo 2:10 · risks 0:20 · metrics 0:30 · close 0:10. Slides after “Thank you” are a Q&A appendix.
 
 ## 2. Background: what 28,587 past tickets told us
 
@@ -89,13 +89,23 @@ BACKUPS (use if time allows, or in Q&A)
 • German routine. Subject: VPN. Body: Mein VPN trennt sich alle zehn Minuten, wenn ich von zu Hause arbeite. → German draft, language detected from the text.
 • AI down. Run with SENTINEL_OFFLINE=1: sorting, badge and past tickets still show; draft withheld with “No draft available”.
 
-IF SOMETHING BREAKS: say “That’s the fallback working: no draft rather than a wrong draft,” and move to the metrics slide.
+IF SOMETHING BREAKS: say “That’s the fallback working: no draft rather than a wrong draft,” and move on to the risks slide.
 
 Then switch back to the slides.
 
-## 7. Metrics: how we know it works
+## 7. Risks, and what we do about them
 
-[4:00 – 4:30 · about 30 seconds] Fill in the Result column after the final evaluation run.
+[4:00 – 4:20 · about 20 seconds] Name two or three; the slide covers the rest.
+
+We know where this can go wrong.
+
+The labels are messy, so we never show one flattering score alone. A rule-based gate sends a lot of tickets to humans, so every badge says why. Clever phrasing can slip past a word checker, so nothing is ever sent without a person. If the AI service goes down, everything except the draft still works.
+
+And the honest one: we built this from a dataset. Our next step is a pilot with a real support team.
+
+## 8. Metrics: how we know it works
+
+[4:20 – 4:50 · about 30 seconds] Fill in the Result column after the final evaluation run.
 
 How do we know it works? We lock away 20% of the tickets and only score on those at the end, like an exam the system has never seen.
 
@@ -104,16 +114,6 @@ The two highlighted rows matter most. “Outages caught”, which is called reca
 We also check that every cited ticket is real, that there are zero invented promises on our 32 trick tickets, that replies are in the customer’s language, and that 95% of tickets finish in under 8 seconds.
 
 And an honest caveat: the labels in this dataset are loose, so these scores describe this file, not every helpdesk.
-
-## 8. Risks, and what we do about them
-
-[4:30 – 4:50 · about 20 seconds] Name two or three; the slide covers the rest.
-
-We know where this can go wrong.
-
-The labels are messy, so we never show one flattering score alone. A rule-based gate sends a lot of tickets to humans, so every badge says why. Clever phrasing can slip past a word checker, so nothing is ever sent without a person. If the AI service goes down, everything except the draft still works.
-
-And the honest one: we built this from a dataset. Our next step is a pilot with a real support team.
 
 ## 9. Draft what the history can back up. Hand the rest to a person.
 
