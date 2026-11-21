@@ -27,6 +27,10 @@ Enter an optional subject and the ticket body, then submit it to run the pipelin
 The result panel shows triage labels and confidence, the escalation badge and reasons,
 retrieved precedent IDs/similarities/snippets, any validated draft and citations, detected
 language, and per-ticket latency.
+The console also keeps an in-memory session escalation share and groups escalated tickets by
+reason and queue. Operator type/queue/priority overrides change only the displayed labels; they
+are not saved and do not alter the escalation decision. Holdout shares appear after a scored
+holdout evaluation report is available.
 
 Run the offline pipeline latency benchmark (20 calls by default; a fake model response ensures
 the draft validation path is included without external API calls):
@@ -38,3 +42,10 @@ python3 -m eval.benchmark_pipeline
 It reports end-to-end and per-step p95 timings and exits unsuccessfully if the end-to-end p95
 is 8 seconds or more. This measures local pipeline overhead; it does not represent live LLM
 latency.
+
+Generate the holdout share panel data only through the two-phase evaluation:
+
+```bash
+python3 -m eval.run_e2e predict
+python3 -m eval.run_e2e score
+```
