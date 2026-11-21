@@ -4,15 +4,13 @@
 
 ## Who says what
 
-| Speaker | Slides | Time | Why them |
+| Speaker | Slides | Count | Time |
 |---|---|---|---|
-| Lotto | 1–4: cover, background, problem, solution | 0:00–1:00 | Wrote the PRD and owns the product framing |
-| Michael | 5: clean and split the data | 1:00–1:20 | Built the cleaner, the 80/20 split and the leakage guards |
-| Harper | 6–8: engine, pull it apart, safety gate | 1:20–2:20 | Built the classifier, language detection and gate rules |
-| Coco | 9: what “grounded” means | 2:20–2:40 | Built the grounded drafts, claim checker and trick tickets |
-| Michael | 10: live demo | 2:40–4:20 | Built the console and the offline demo mode |
-| Prabesh | 11: risks | 4:20–4:35 | Search over past tickets |
-| Lotto | 12: metrics | 4:35–5:00 | Owns the end-to-end evaluation |
+| Lotto | 1–3: cover, background, problem | 3 | 0:00–0:45 |
+| Michael | 4–5: solution, clean and split the data | 2 | 0:45–1:20 |
+| Harper | 6–8: engine, pull it apart, safety gate | 3 | 1:20–2:20 |
+| Coco | 9–10: what “grounded” means, live demo (Michael at the keyboard) | 2 | 2:20–4:20 |
+| Prabesh | 11–12: risks, metrics | 2 | 4:20–5:00 |
 
 ## 1. SentinelDesk
 
@@ -23,7 +21,7 @@ Hi, I’m Lotto. We’re Harper, Coco, Lotto, Prabesh and Michael, and this is S
 
 TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · clean and split 0:20 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks 0:15 · metrics 0:25.
 
-WHO SAYS WHAT: Lotto 1–4 (0:00–1:00) · Michael 5, clean and split (1:00–1:20) · Harper 6–8 (1:20–2:20) · Coco 9 (2:20–2:40) · Michael 10, live demo (2:40–4:20) · Prabesh 11 (4:20–4:35) · Lotto 12 (4:35–5:00).
+WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Michael 4–5 (0:45–1:20) · Harper 6–8 (1:20–2:20) · Coco 9–10, incl. live demo with Michael at the keyboard (2:20–4:20) · Prabesh 11–12 (4:20–5:00).
 
 ## 2. Background: what 28,587 past tickets told us
 
@@ -43,16 +41,16 @@ One: triage is slow and manual. An outage looks like every other ticket until so
 
 Two: chatbot drafts can’t be trusted. They aren’t grounded in past resolutions, so they invent refunds or SLA guarantees. That’s called “hallucination”. Our goal: zero invented promises.
 
+Hand over: “Michael will walk you through our solution.”
+
 ## 4. Triage accurately. Escalate to the right person. Ask when it’s unclear.
 
 [0:45 – 1:00 · about 15 seconds]
-SPEAKER: Lotto (product and evaluation)
+SPEAKER: Michael (data split and console)
 
 Our solution starts from one rule: draft only what the history can back up, and hand the rest to a person.
 
 So SentinelDesk triages every ticket with type, queue and priority, plus how sure it is. It escalates outages straight to on-call with the reason. It asks for details instead of guessing. And it drafts only from past tickets it can cite.
-
-Hand over: “Michael prepared the data.”
 
 ## 5. Step one: clean and split the data
 
@@ -101,14 +99,12 @@ And this is what “grounded” means. A generic chatbot says “refund within 5
 
 Before any draft shows, code checks it: the cited tickets are real, there’s no invented price, SLA or refund, no blanked-out tags like <name> copied from old answers, and the language matches. Fail a check, and a human gets the ticket.
 
-Let’s see it live.
-
-Hand over: “Michael will show it live.” (Michael switches to the console.)
+Let’s see it live. (Michael drives the console; Coco talks it through.)
 
 ## 10. Let’s paste in some tickets.
 
-[2:40 – 4:20 · about 1 min 40 s] Switch to the console now. Have each ticket ready to paste.
-SPEAKER: Michael (data split and console)
+[2:40 – 4:20 · about 1 min 40 s] Michael drives the console; Coco narrates. Switch to the console now. Have each ticket ready to paste.
+SPEAKER: Coco (grounded drafts and checker)
 
 SCENARIO 1 · OUTAGE, GERMAN (≈40 s)
 Subject: Totalausfall Mailserver
@@ -150,12 +146,10 @@ We know where this can go wrong. Labels are messy, so we never show one flatteri
 
 So how do we know it works?
 
-Hand over: “Lotto ran the evaluation.”
-
 ## 12. Metrics: how we know it works
 
 [4:35 – 5:00 · about 25 seconds · last slide] Fill in the Result column after the final evaluation run.
-SPEAKER: Lotto (product and evaluation)
+SPEAKER: Prabesh (search and wrap-up)
 
 Here are the scores on the hidden 20% Michael set aside at the start. The highlighted rows matter most: outages caught, called recall, always shown next to how many tickets we send to a human, because flagging everything would catch 100% and be useless. We also check real citations, zero invented promises, the right language, and under 8 seconds per ticket. Honest caveat: the labels are loose, so this describes this dataset, not every helpdesk.
 
