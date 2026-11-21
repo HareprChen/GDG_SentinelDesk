@@ -57,6 +57,8 @@ class TriageResult:
     language_conf: float   # 0..1
     p_high: float          # REQUIRED: calibrated P(priority == high), used by GR1
     p_incident: float      # REQUIRED: calibrated P(type == Incident), used by GR1
+    language_ms: float = field(default=0.0, compare=False)
+    classify_ms: float = field(default=0.0, compare=False)
 
 
 @dataclass(frozen=True)
@@ -98,6 +100,7 @@ class DraftResult:
     outcome: str               # OUTCOME_*
     attempts: int              # validator attempts used (GR5 = 2 failures)
     reasons: List[Reason] = field(default_factory=list)  # GR-coded ones can only ADD escalation
+    validation_ms: float = field(default=0.0, compare=False)  # cumulative across attempts
 
 
 @dataclass(frozen=True)
@@ -121,7 +124,7 @@ class PipelineResult:
     gate: GateDecision                  # FINAL decision (after finalize)
     draft: Optional[DraftResult]        # None if escalated before drafting, or on error
     draft_note: Optional[str]           # why no draft, e.g. "No draft available: model unavailable"
-    timings_ms: Dict[str, float]        # per step: clean, triage, retrieve, gate, draft, finalize
+    timings_ms: Dict[str, float]        # clean, language, classify, retrieve, gate, draft, validate, finalize
     total_ms: float                     # end-to-end latency
     caveat: str = CAVEAT
 

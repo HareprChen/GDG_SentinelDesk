@@ -52,9 +52,14 @@ if submitted:
 
         st.caption("Detected language: %s" % (view["language"] or "unknown"))
         st.metric("Total latency", "%.1f ms" % view["latency_ms"])
-        if view["timings_ms"]:
-            with st.expander("Pipeline timing details"):
-                st.json(view["timings_ms"])
+        timing_rows = [
+            {"Step": step.replace("_", " ").title(),
+             "Time": "%.2f ms" % duration if duration > 0 else "Not run"}
+            for step, duration in view["timings_ms"].items()
+        ]
+        timing_rows.append({"Step": "End to end", "Time": "%.2f ms" % view["latency_ms"]})
+        st.markdown("**Per-step latency**")
+        st.table(timing_rows)
 
         st.subheader("Retrieved precedents")
         if view["precedents"]:

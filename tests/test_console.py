@@ -23,7 +23,9 @@ class TestConsole(unittest.TestCase):
         self.assertIsInstance(view["caveat"], str)
         self.assertEqual(set(view["confidence"]), {"type", "queue", "priority", "overall"})
         self.assertGreaterEqual(view["latency_ms"], 0)
-        self.assertIsInstance(view["timings_ms"], dict)
+        self.assertEqual(set(view["timings_ms"]), {
+            "clean", "language", "classify", "retrieve", "gate", "draft", "validate", "finalize"})
+        self.assertTrue(all(value >= 0 for value in view["timings_ms"].values()))
         self.assertIsInstance(view["precedents"], list)
         self.assertIsInstance(view["cited_ids"], list)
         if view["precedents"]:
