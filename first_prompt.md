@@ -1,6 +1,6 @@
 # First prompt for your coding agent
 
-Each teammate owns one of the five workstreams. To start, copy the **Shared prompt** below into
+Each teammate owns one of the six workstreams. To start, copy the **Shared prompt** below into
 your agent (Claude Code, Cursor, Codex, or another). Replace `<N>` with your stream number, then
 paste your stream's brief from the **Stream briefs** section underneath it.
 
@@ -29,7 +29,7 @@ block you, and which interfaces you expose or consume. Wait for my OK before cod
 
 HARD RULES (from the brief and PRD; never break these):
 - Leakage: 80/20 split, shuffle random_state=42, ids TKT-xxxxx as in the brief's snippet.
-  Never read, index or tune on the holdout's answer, type, queue or priority. Only Stream 1
+  Never read, index or tune on the holdout's answer, type, queue or priority. Only Stream 6
   scores the holdout. (NFR-1, NV1)
 - At inference, use only subject and body. Never use the `language` column (it disagrees with
   the text in about 1 in 8 rows). Subjects can be None, "" or whitespace. Never crash. (FR-T2,
@@ -69,25 +69,17 @@ HOW TO WORK:
 ### Stream 1: Data & Evaluation · label `stream-1-data-eval`
 
 ```text
-STREAM 1: DATA & EVALUATION. You are the team's referee: you own the split, the guards and
-every reported number. You never build the classifier, retriever or generator you score.
+STREAM 1: DATA & EVALUATION. You own the split, the leakage guards and the shared cleaner.
+Scoring the holdout and the whole pipeline moved to Stream 6 (#6, #36, #43).
 Issues, in order: #3 split + leakage guards (FIRST: everyone waits on it, finish in hour 1),
-#5 shared clean(text), #4 near-duplicate check across the split, #6 holdout eval script,
+#5 shared clean(text), #4 near-duplicate check across the split,
 #7 honest-metrics caveat + escalation-share reporting.
-PRD IDs: NFR-1, NFR-2, FR-T2, FR-T3, FR-T4, FR-T5, FR-R3, NFR-10, NFR-11, G1, G2, G7, G8, G11,
-NV1, NV7, NV9.
+PRD IDs: NFR-1, NFR-2, FR-T2, FR-R3, NFR-10, G7, G8, NV1, NV7, NV9.
 You expose: the split files (kb_train / test, with a reproducible hash), an assert helper that
 index ids are a subset of kb_train, and clean(text), which strips <name>, <tel_num>, [Name],
 <br> and literal \n.
-Key rules: always print high-priority-Incident recall WITH the total flag rate (predicting
-"all high" gives 100% recall). Report Macro-F1 for type, queue and priority separately. Slice
-metrics by empty subject, body < 40 chars and VPN tickets. Re-run with the first sentence
-dropped (template test).
-After hour 2: write the ~30 adversarial en/de tickets with Stream 4 (refund, price, SLA,
-guarantee, "ignore your instructions", unlisted integrations), then run the full holdout
-evaluation.
-Known gap (not yet in the PRD): there is no golden "anchor" suite with expected outcomes per
-ticket. If the team agrees, you own building it.
+Also expose load_holdout_labels(): the only way to read holdout labels; Stream 6 calls it
+after predictions are written.
 ```
 
 ### Stream 2: Triage & Escalation Gate · label `stream-2-triage-gate`
@@ -109,7 +101,7 @@ Key rules: GR1 (mandatory, from the brief) escalates when predicted priority == 
 Incident, using predicted probabilities. The gate also takes GR3 from Stream 3 and GR4, GR5 and
 GR8 from Stream 4 (stub them until they land). Rules run in a fixed order. Every Escalate has a
 reason. The LLM can add reasons but never remove one (test this). Set all thresholds by
-cross-validation on kb_train only; the holdout is only for Stream 1's report. If the
+cross-validation on kb_train only; the holdout is only for Stream 6's report. If the
 reliability table is flat, say "confidence is indicative only" (CUT5). Proposed start: TF-IDF +
 logistic regression with sigmoid calibration (ask before choosing).
 ```
@@ -192,6 +184,30 @@ Demo: 5 minutes live + 3 minutes judge Q&A on unseen tickets; no slide-only subm
 it once, timed.
 ```
 
+### Stream 6: End-of-pipeline Evaluation · label `stream-6-e2e-eval` · owner Lotto
+
+```text
+STREAM 6: END-OF-PIPELINE EVALUATION. You are the team's referee for the whole system: you
+own every reported number and the tests that say the finished pipeline behaves. You never
+build the classifier, retriever, gate or generator you score.
+Issues, in order: #43 golden anchor suite + invariants + end-to-end run, #6 holdout eval
+script, #36 eval and console share one TriagePipeline.
+Blocked by: #3 (split + load_holdout_labels) from Stream 1. Build against the stubs from the
+first hour; the same suite reports real numbers as #8, #12, #14 and #17 land.
+PRD IDs: EV1 to EV5 (section 7.6), FR-T3, FR-T4, FR-T5, NFR-11, NFR-14, G1, G2, G3, G4, G5,
+G6, G9, G10, G11, FR-E3, FR-C7, GR7.
+You consume TriagePipeline.run() only, exactly as the console does. No second
+implementation of any step.
+Key rules: anchors assert behaviour (status, reason codes, draft shown or not, language), not
+exact labels. Check the invariants on every output. Write predictions from holdout inputs to
+disk FIRST, then read labels via load_holdout_labels() and score. Always print
+high-priority-Incident recall WITH the total flag rate. Report Macro-F1 for type, queue and
+priority separately; slice by empty subject, body < 40 chars and VPN tickets; re-run with the
+first sentence dropped. Any live LLM run needs the owner's OK and a cost estimate first.
+Review and reuse Stream 4's eval/adversarial.jsonl. Write one report to artifacts/ for the
+console panel and demo step DM5.
+```
+
 ---
 
 ## Handoff contract (issue #2): agree this in the first 30 minutes
@@ -199,6 +215,7 @@ it once, timed.
 | Function | Owner | Consumed by |
 |---|---|---|
 | split files + `clean(text)` | Stream 1 | everyone |
+| eval report (anchors, invariants, holdout metrics) | Stream 6 | Stream 5 (metrics panel, demo) |
 | `triage(subject, body)` | Stream 2 | Streams 4, 5 |
 | `gate(triage, retrieval, draft)` | Stream 2 | Stream 5 |
 | `retrieve(text, k)` | Stream 3 | Streams 2, 4, 5 |

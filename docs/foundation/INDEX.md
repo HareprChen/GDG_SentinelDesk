@@ -9,7 +9,7 @@ Format and rules: the Foundation reference in the Counterpoint plugin (`foundati
 
 Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirmation)
 
-> **Everything below reflects STUBS** (proposed interfaces, issue #2). The team has not yet agreed. Owners are streams S1 to S5 from `interfaces.md`; named people are not yet recorded.
+> **Everything below reflects STUBS** (proposed interfaces, issue #2). The team has not yet agreed. Owners are streams S1 to S6 from `interfaces.md` (S6 added by PRD section 7.6); named people are not yet recorded.
 
 ## Systems
 
@@ -17,11 +17,13 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 |---|---|---|---|---|
 | data | data, clean, ticket_text, kb_train, holdout, leakage | systems/data.md | 2026-11-21 | S1 |
 | triage | triage, classify, type, queue, priority, confidence, language | systems/triage.md | 2026-11-21 | S2 |
+| classifier | classifier, train, model, TF-IDF, logistic regression, calibration, p_high, p_incident, artifacts | systems/classifier.md | 2026-11-21 | S2 |
 | retriever | retrieve, precedent, similarity, index, embedding, GR3 | systems/retriever.md | 2026-11-21 | S3 |
-| gate | gate, finalize, escalate, auto-draft, GR1, GR2, GR5, GR6, threshold | systems/gate.md | 2026-11-21 | S2 |
+| gate | gate, finalize, escalate, auto-draft, GR1, GR2, GR5, GR6, threshold, thin, empty subject | systems/gate.md | 2026-11-21 | S2 |
 | generator | generator, draft, LLM, citation, validator, GR4, GR8, injection | systems/generator.md | 2026-11-21 | S4 |
 | pipeline | pipeline, run, orchestrator, console, timings, GR7 | systems/pipeline.md | 2026-11-21 | S5 |
 | interfaces | interfaces, contract, handoff, types, Ticket, Reason, GateDecision | systems/interfaces.md | 2026-11-21 | all streams |
+| eval | eval, evaluation, anchors, golden, invariants, holdout, metrics, recall, flag rate, report | systems/eval.md | 2026-11-21 | S6 (Lotto) |
 
 ## Groups (optional)
 
@@ -33,6 +35,8 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 
 - data -> triage, retriever, gate, pipeline: `clean` and `ticket_text` output; changing cleaning shifts every model input.
 - data -> retriever: `assert_index_ids_subset` keeps the index kb_train only; break it and holdout leaks.
+- classifier -> triage: saved model file; `triage()` loads it when it exists, a broken file raises (GR7).
+- data -> classifier: kb_train rows and split hash; training on anything else leaks the holdout.
 - triage -> gate: `TriageResult` (conf_overall, p_high, p_incident); a changed field breaks GR1 and GR2.
 - retriever -> gate: `RetrievalResult.gr3` and top similarity; a changed scale breaks GR3.
 - retriever -> generator: `Precedent` list; citations must come from it (NV6).
@@ -41,7 +45,12 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 - gate -> pipeline: `GateDecision`; status strings must stay exact.
 - generator, triage, retriever, gate, data -> pipeline: every signature is called directly; a rename breaks `run` into GR7 escalations.
 - interfaces -> all modules: shared types; change only together with `interfaces.md`.
+- pipeline -> eval: `TriagePipeline.run` is the only path eval scores (NFR-14); a changed `PipelineResult` field breaks the invariants and the report.
+- data -> eval: `load_split` (inputs only) and `load_holdout_labels` (scoring only); a label column in holdout inputs makes `predict` refuse (G8).
+- generator -> eval: the harness patches `call_llm` and `draft`; renaming either breaks the offline anchors.
+- gate -> eval: `GR1_FLOOR` and `RETRIEVAL_FLOOR` feed the GR1 and citation invariants.
 
 ## Open flags
 
+- systems/gate.md: [REVIEW NEEDED] rule logic is real (#11, #12); thresholds stay placeholders until kb_train CV after #3.
 - systems/*.md (all seven): [REVIEW NEEDED] docs reflect STUBS from issue #2; re-check when real modules land and the team agrees.

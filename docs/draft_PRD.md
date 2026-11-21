@@ -1,4 +1,4 @@
-<!-- produced-by: questioner-worker | unit: prd-assembly (not a Counterpoint unit; assembled from Stage 1 artifacts) | date: 2026-11-21 | edited-by: questioner-worker (final verifier fixes); edited-by: questioner-worker (PLAN.md merge) -->
+<!-- produced-by: questioner-worker | unit: prd-assembly (not a Counterpoint unit; assembled from Stage 1 artifacts) | date: 2026-11-21 | edited-by: questioner-worker (final verifier fixes); edited-by: questioner-worker (PLAN.md merge) --> <!-- edited-by: Claude for Lotto, 2026-11-21 (section 7.6, Stream 6 end-of-pipeline evaluation) -->
 # SentinelDesk: Product Requirements Document
 
 **Status: proposed — for team review.** Owner: Lotto (gate signer).
@@ -254,6 +254,22 @@ Fields exactly as the brief lists them (Brief s4), plus items marked "added".
 | FR-C6 | Added: detected language, escalation share, and the fixed caveat on labels. | Visible on screen. | proposed — for team review |
 | FR-C7 | Added: model-down state. | If the LLM is down, slow or fails validation: classification, confidence, badge and precedents still show, with "No draft available: model unavailable...". | proposed — for team review |
 | FR-C8 | Added (from PLAN.md, Michael): clicking a cited ticket_id shows that ticket's full historical resolution. | Each cited id in the draft is clickable; the full past answer for that `kb_train` ticket is shown (cleaned, G7). | proposed — for team review (from PLAN.md, Michael) |
+
+### 7.6 End-of-pipeline evaluation (Stream 6)
+
+**Owner: Lotto (Stream 6, label `stream-6-e2e-eval`; decided by Lotto, 2026-11-21, see DEC).** Issues: #43 (anchor suite and end-to-end run), #6 (holdout evaluation script, moved from Stream 1), #36 (one code path with the console, shared with Stream 5). It fills the gap first_prompt.md named: there was no golden "anchor" suite with expected outcomes per ticket. Stream 1 keeps the split, leakage guards, cleaner, near-duplicate check and the caveat (#3, #4, #5, #7). Stream 6 scores the whole pipeline and the holdout. The builders of each step never score their own step.
+
+Every check below runs through `TriagePipeline.run()`, the path the console uses (NFR-14). It covers G1, G2, G3, G4, G5, G6, G7, G9, G10 and G11, plus FR-T3, FR-T4, FR-T5, FR-E3, FR-C7, GR7 and NFR-5.
+
+| ID | Requirement | Acceptance criteria | Status |
+|---|---|---|---|
+| EV1 | Golden anchor suite: about 40 to 60 hand-written en and de tickets, each with an expected behaviour (status, reason codes that must appear, whether a draft may show, expected language), not exact labels. | Covers an obvious outage (GR1), a routine billing question (auto-draft with citations), None / "" / whitespace subject, a one-line body and gibberish (GR6), English text labelled `de` (S20), injection (GR8), a refund or SLA ask (GR4), LLM down (FR-C7), and an LLM that says "no escalation needed" (FR-E3). Runs offline under `unittest` with no network. Reuses and reviews Stream 4's `eval/adversarial.jsonl`. | proposed — for team review |
+| EV2 | Invariant checker applied to every pipeline output (anchors and holdout). | Status is exactly one of the two strings; Escalate has at least one reason; Auto-Draft has no reasons and at least one citation; cited ids are a subset of retrieved ids, which are a subset of `kb_train`; no placeholder (G7); draft language equals the detected language (G5); GR1 forces Escalate; `run()` never raises (GR7). | proposed — for team review |
+| EV3 | Holdout evaluation script (#6), run on the full holdout through the pipeline. | Two phases: predictions from holdout inputs are written to disk first; holdout labels are read only afterwards (G8, NV1). Prints everything in FR-T3, FR-T4 and FR-T5, and the escalation share per rule on predicted and true labels (G9, RC8). Recall is never printed without the flag rate (G2). | proposed — for team review |
+| EV4 | Live LLM pass on about 100 sampled holdout rows plus the adversarial set. | Reports G3, G4, G5, G7 and p95 latency over 20 or more calls (G6). The owner is told the cost and approves each paid run first (NFR-9). G10 is hand-scored on 40 tickets by a person. | proposed — for team review |
+| EV5 | One report for console and demo. | JSON and markdown under `artifacts/`, read by the console metrics panel (FR-E2) and demo step DM5; the fixed caveat (NFR-10) is printed in it. | proposed — for team review |
+
+Bars stay the guesses in section 5; Q6 must be answered before EV3 scores anything.
 
 ---
 

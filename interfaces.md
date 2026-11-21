@@ -95,7 +95,7 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 - Subject may be None, `""` or whitespace. Console shows `(no subject)`.
 - Status strings, exactly: `"Auto-Draft Ready"`, `"Escalate"`. The console may display "Escalate to On-Call Engineer" but the value stays `"Escalate"`.
 - Reasons are `{code, message}`. Probabilities and similarities are floats in 0..1.
-- No function takes or returns holdout answers/labels at inference. Stream 1 alone scores the holdout.
+- No function takes or returns holdout answers/labels at inference. Stream 6 alone scores the holdout (it reads labels only via Stream 1's `load_holdout_labels()`, after predictions are written).
 - Thresholds in `gate.py` are PLACEHOLDERS (0.45, 0.35 from PLAN). Stream 2 sets them on kb_train cross-validation only (FR-E5).
 
 ## Differences between PLAN.md, PRD and first_prompt.md — team to settle

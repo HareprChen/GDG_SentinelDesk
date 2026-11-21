@@ -1,96 +1,183 @@
-"""STUB gate module. Owner: Stream 2 (Triage & Gate). Issues: #12. Interface: #2.
-produced-by: architect-worker | issue: #2 | date: 2026-11-21
-Pure functions, no I/O. Two steps: gate() before drafting, finalize() after. finalize() can only
-ADD reasons (NV8, FR-E3). Stream 2 owns thresholds; values below are PLACEHOLDERS from PLAN.md,
-not tuned (FR-E5: tune on kb_train CV only).
+"""Gate module. Owner: Stream 2 (Triage & Gate). Issues: #11 (GR6), #12. Interface: #2.
+Pure functions, no I/O, stdlib only. Two steps: gate() before drafting, finalize() after.
+
+Iron rules (FR-E1, FR-E3, NV8):
+  * Every "Escalate" carries at least one GR-coded reason, in plain words.
+  * finalize() can only ADD reasons. Whatever the LLM says, it never removes one or softens the
+    status. Only deterministic code here decides the status. Fails closed on anything unclear.
+
+Thresholds below are PLACEHOLDERS. FR-E5: they are set by cross-validation on kb_train only,
+once Stream 1's split (#3) lands. The holdout is never used to choose them.
 """
-from typing import Iterable, Optional
+import math
+from typing import Iterable, List, Optional
 
 from .data import clean
-from .interfaces import (GR1, GR2, GR3, GR4, GR5, GR6, OUTCOME_MODEL_UNAVAILABLE,
+from .interfaces import (GR1, GR2, GR3, GR4, GR5, GR6, GR8, OUTCOME_MODEL_UNAVAILABLE,
                          OUTCOME_NEEDS_DETAILS, OUTCOME_NOT_COVERED, OUTCOME_OK,
                          OUTCOME_VALIDATION_FAILED, STATUS_AUTO, STATUS_ESCALATE, DraftResult,
                          GateDecision, Reason, RetrievalResult, Thresholds, Ticket, TriageResult)
 
-CONF_FLOOR = 0.45       # PLACEHOLDER (PLAN R2). GR2.
-RETRIEVAL_FLOOR = 0.35  # PLACEHOLDER (PLAN R3). GR3.
-MIN_BODY_CHARS = 10     # PLACEHOLDER. GR6.
-GR1_FLOOR = 0.5         # PLACEHOLDER, NOT TUNED. To be set by kb_train cross-validation (FR-E5).
+# ---- Thresholds (PLACEHOLDERS until #3 + kb_train CV; FR-E5) ---------------------------------
+CONF_FLOOR = 0.45       # GR2: conf_overall below this escalates. From PLAN R2, not tuned.
+RETRIEVAL_FLOOR = 0.35  # GR3: top similarity below this escalates. From PLAN R3, not tuned.
+GR1_FLOOR = 0.5         # GR1: p_high AND p_incident at or above this escalates. Not tuned.
+MIN_TEXT_WORDS = 5      # GR6: cleaned subject + body together, fewer words is "too thin".
 _OUTCOMES = (OUTCOME_OK, OUTCOME_MODEL_UNAVAILABLE, OUTCOME_VALIDATION_FAILED,
              OUTCOME_NEEDS_DETAILS, OUTCOME_NOT_COVERED)
 
+# Fixed rule order (FR-E1): rules computed in gate(), then detector reasons, then finalize's.
+RULE_ORDER = (GR1, GR2, GR3, GR6, GR4, GR8, GR5)
+_RANK = {code: i for i, code in enumerate(RULE_ORDER)}
 
-def _decision(reasons: list) -> GateDecision:
+
+def is_escalation_code(code) -> bool:
+    """GR1..GR8 escalate. Any other code is informational (interfaces.md)."""
+    return isinstance(code, str) and code.startswith("GR")
+
+
+def _finite(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _ordered(reasons: Iterable[Optional[Reason]]) -> List[Reason]:
+    """Keep GR-coded reasons only, one per code (first wins), in RULE_ORDER."""
+    seen, out = set(), []
+    for r in reasons:
+        if r is None or not is_escalation_code(r.code) or r.code in seen:
+            continue
+        seen.add(r.code)
+        out.append(r)
+    return sorted(out, key=lambda r: _RANK.get(r.code, len(RULE_ORDER)))
+
+
+def _decision(reasons: List[Reason]) -> GateDecision:
     return GateDecision(status=STATUS_ESCALATE if reasons else STATUS_AUTO, reasons=reasons)
 
 
+# ---- Individual rules (exposed for tests and the eval script) --------------------------------
+def rule_gr1(tri: TriageResult, tau: float) -> Optional[Reason]:
+    """Mandatory (brief): high priority AND Incident, on calibrated probabilities. AND of two
+    floors is the agreed proposal; the product p_high * p_incident is the open alternative."""
+    if _finite(tri.p_high) and _finite(tri.p_incident) and \
+            tri.p_high >= tau and tri.p_incident >= tau:
+        return Reason(GR1, "High-priority incident (P(high)=%.2f, P(Incident)=%.2f): "
+                      "page the on-call engineer" % (tri.p_high, tri.p_incident))
+    return None
+
+
+def rule_gr2(tri: TriageResult, tau: float) -> Optional[Reason]:
+    """Low overall confidence. Fails closed: missing or NaN numbers also escalate, because then
+    GR1 cannot be ruled out."""
+    nums = (tri.conf_overall, tri.p_high, tri.p_incident)
+    if not all(_finite(x) for x in nums):
+        return Reason(GR2, "Classifier gave no usable confidence: human review")
+    if tri.conf_overall < tau:
+        return Reason(GR2, "Classifier unsure (confidence %.2f, below %.2f): human review"
+                      % (tri.conf_overall, tau))
+    return None
+
+
+def rule_gr3(ret: RetrievalResult, tau: float) -> Optional[Reason]:
+    """No close precedent: Stream 3's own flag, or top similarity below our floor."""
+    top = ret.results[0].similarity if ret.results else 0.0
+    if not _finite(top):
+        top = 0.0
+    if ret.gr3 or top < tau:
+        return Reason(GR3, ret.gr3_reason or
+                      "No close past ticket (best match %.2f): not auto-drafting" % top)
+    return None
+
+
+def thin_description(subject, body) -> Optional[str]:
+    """#11 / GR6. Plain-words description when the ticket is too thin to classify, else None.
+    Safe for subject/body None, "", whitespace or NaN (clean() turns non-str into "")."""
+    subj = clean(subject)
+    body_c = clean(body)
+    if body_c and len(subj.split()) + len(body_c.split()) >= MIN_TEXT_WORDS:
+        return None
+    if not body_c:
+        what = "Empty body"
+    else:
+        n = len(body_c.split())
+        what = "One-word body" if n == 1 else "Body is only %d words" % n
+    return what + (", no subject" if not subj else "")
+
+
+def rule_gr6(ticket: Ticket) -> Optional[Reason]:
+    """Body too thin to classify (#11)."""
+    desc = thin_description(ticket.subject, ticket.body)
+    if desc is None:
+        return None
+    return Reason(GR6, desc + ": too little to classify, a person should ask what is wrong")
+
+
+# ---- Public API (interfaces.md) --------------------------------------------------------------
 def gate(ticket: Ticket, triage: TriageResult, retrieval: RetrievalResult,
          extra_reasons: Iterable[Reason] = (), thresholds: Optional[Thresholds] = None
          ) -> GateDecision:
-    """Pre-draft decision. Fixed order GR1, GR2, GR3, GR6, then extra_reasons (GR4/GR8 detectors
-    from Stream 4, passed in by the pipeline). Every Escalate has at least one reason."""
+    """Pre-draft decision. Reasons come back in RULE_ORDER: GR1, GR2, GR3, GR6, then detector
+    reasons from Stream 4 (GR4, GR8). One reason per code. Non-GR (informational) extras are
+    not escalations and are dropped here. Every Escalate has at least one reason."""
     th = thresholds or Thresholds()
     tau_c = CONF_FLOOR if th.tau_confidence is None else th.tau_confidence
     tau_r = RETRIEVAL_FLOOR if th.tau_retrieval is None else th.tau_retrieval
     tau_1 = GR1_FLOOR if th.tau_gr1 is None else th.tau_gr1
-    reasons = []
-    # GR1 (mandatory, brief) on probabilities. AND of the two floors is a proposal; a product
-    # p_high * p_incident is the open alternative (interfaces.md). Team choice.
-    if triage.p_high >= tau_1 and triage.p_incident >= tau_1:
-        reasons.append(Reason(GR1, "High-priority incident: page the on-call engineer"))
-    if triage.conf_overall < tau_c:
-        reasons.append(Reason(GR2, "Classifier uncertain: human review"))
-    top = retrieval.results[0].similarity if retrieval.results else 0.0
-    if retrieval.gr3 or top < tau_r:
-        reasons.append(Reason(GR3, retrieval.gr3_reason or "No grounded precedent: not auto-drafting"))
-    if len(clean(ticket.body)) < MIN_BODY_CHARS:
-        reasons.append(Reason(GR6, "Body too thin to classify"))
-    reasons.extend(extra_reasons)
-    return _decision(reasons)
+    found = [rule_gr1(triage, tau_1), rule_gr2(triage, tau_c), rule_gr3(retrieval, tau_r),
+             rule_gr6(ticket)]
+    found.extend(extra_reasons or ())
+    return _decision(_ordered(found))
+
+
+def _gr5_message(draft: DraftResult, retrieval: Optional[RetrievalResult],
+                 tau_r: float) -> Optional[str]:
+    """Why the draft is not provably good, or None. No retrieval = nothing to verify against."""
+    if draft.outcome == OUTCOME_VALIDATION_FAILED:
+        return "Draft failed validation twice: written reply withheld"
+    if draft.outcome not in _OUTCOMES:
+        return "Unknown draft outcome: written reply withheld"
+    if draft.outcome not in (OUTCOME_OK, OUTCOME_NEEDS_DETAILS):
+        return None  # model_unavailable (FR-C7); not_covered is handled with GR4 in finalize()
+    sims = {p.ticket_id: p.similarity for p in retrieval.results} if retrieval else {}
+    if not draft.valid or draft.draft is None:
+        return "Draft not validated: written reply withheld"
+    if not draft.cited_ids and draft.outcome == OUTCOME_OK:  # S4-D3: needs_details may cite none
+        return "Draft cites no ticket: written reply withheld"
+    if not set(draft.cited_ids) <= set(sims):
+        return "Draft cites a ticket that was not retrieved: written reply withheld"
+    if any(not _finite(sims[c]) or sims[c] < tau_r for c in draft.cited_ids):
+        return "Draft cites a ticket below the retrieval floor: written reply withheld"
+    return None
 
 
 def finalize(decision: GateDecision, draft: Optional[DraftResult],
              retrieval: Optional[RetrievalResult] = None,
              thresholds: Optional[Thresholds] = None) -> GateDecision:
     """Post-draft step. Returns a decision whose reasons are a superset of decision.reasons and
-    whose status is never softer (NV8). Fails closed: adds GR5 if the draft is not provably
-    good, i.e. outcome validation_failed; outcome not a known OUTCOME_*; outcome ok but
-    draft.valid is False or draft.draft is None; or outcome ok and a cited id was not retrieved
-    (NV6), or cites no ticket, or cites one whose similarity is below the GR3 floor (G3c); (no retrieval given means nothing can be verified, so any citation fails). Also keeps
-    any GR-coded reason the generator attached. A model outage (outcome 'model_unavailable')
-    adds nothing (FR-C7). Stream 4 decision S4-D3: 'needs_details' gets the same checks as 'ok'
-    except that citing no ticket is allowed (any id it does cite is still checked);
-    'not_covered' always escalates (GR4, added here if the generator did not attach one)."""
-    reasons = list(decision.reasons)
-    have = {r.code for r in reasons}
+    whose status is never softer (NV8, FR-E3). Fails closed with GR5 when the draft is not
+    provably good: validation_failed; unknown outcome; outcome ok but not valid or no text; no
+    citation; a cited id not retrieved (NV6); a cited id below the retrieval floor (G3c).
+    Also keeps any GR-coded reason the generator attached. Never reads the draft text, so an
+    LLM writing "no escalation needed" changes nothing. model_unavailable adds nothing (FR-C7).
+    Stream 4 decision S4-D3: 'needs_details' gets the same checks as 'ok' except that citing no
+    ticket is allowed (any id it does cite is still checked); 'not_covered' always escalates
+    (GR4, added here if the generator did not attach a GR reason)."""
+    added: List[Reason] = []
     if draft is not None:
         th = thresholds or Thresholds()
         tau_r = RETRIEVAL_FLOOR if th.tau_retrieval is None else th.tau_retrieval
-        sims = {p.ticket_id: p.similarity for p in retrieval.results} if retrieval else {}
-        retrieved = set(sims)
-        msg = None
-        if draft.outcome == OUTCOME_VALIDATION_FAILED:
-            msg = "Draft failed validation twice: written reply withheld"
-        elif draft.outcome not in _OUTCOMES:
-            msg = "Unknown draft outcome: written reply withheld"
-        elif draft.outcome == OUTCOME_NOT_COVERED:
-            if not any(r.code.startswith("GR") for r in draft.reasons) and GR4 not in have:
-                reasons.append(Reason(GR4, "Past answers don't cover this request: human needed"))
-                have.add(GR4)
-        elif draft.outcome in (OUTCOME_OK, OUTCOME_NEEDS_DETAILS):
-            if not draft.valid or draft.draft is None:
-                msg = "Draft not validated: written reply withheld"
-            elif not draft.cited_ids and draft.outcome == OUTCOME_OK:
-                msg = "Draft cites no ticket: written reply withheld"
-            elif not set(draft.cited_ids) <= retrieved:
-                msg = "Draft cites a ticket that was not retrieved: written reply withheld"
-            elif any(sims[c] < tau_r for c in draft.cited_ids):
-                msg = "Draft cites a ticket below the retrieval floor: written reply withheld"
-        if msg and GR5 not in have:
-            reasons.append(Reason(GR5, msg))
-            have.add(GR5)
-        for r in draft.reasons:
-            if r.code.startswith("GR") and r.code not in have:
-                reasons.append(r)
-                have.add(r.code)
+        msg = _gr5_message(draft, retrieval, tau_r)
+        if msg:
+            added.append(Reason(GR5, msg))
+        added.extend(draft.reasons or ())
+        if draft.outcome == OUTCOME_NOT_COVERED and \
+                not any(is_escalation_code(r.code) for r in draft.reasons or ()) and \
+                GR4 not in {r.code for r in decision.reasons}:
+            added.append(Reason(GR4, "Past answers don't cover this request: human needed"))
+    reasons = _ordered(list(decision.reasons) + added)
+    for r in decision.reasons:  # belt and braces: never lose an incoming reason
+        if r not in reasons:
+            reasons.append(r)
+    if decision.status == STATUS_ESCALATE and not reasons:
+        reasons = [Reason(GR5, "Escalated upstream with no reason recorded: human review")]
     return _decision(reasons)
