@@ -1,4 +1,4 @@
-<!-- produced-by: questioner-worker | unit: prd-assembly (not a Counterpoint unit; assembled from Stage 1 artifacts) | date: 2026-11-21 | edited-by: questioner-worker (final verifier fixes) -->
+<!-- produced-by: questioner-worker | unit: prd-assembly (not a Counterpoint unit; assembled from Stage 1 artifacts) | date: 2026-11-21 | edited-by: questioner-worker (final verifier fixes); edited-by: questioner-worker (PLAN.md merge) -->
 # SentinelDesk: Product Requirements Document
 
 **Status: proposed — for team review.** Owner: Lotto (gate signer).
@@ -11,6 +11,8 @@
 
 **Sources, by section.** Brief = `docs/discovery/research/brief/challenge-brief.md` (authoritative for hard constraints). PD = `docs/discovery/problem-definition.md`. TU = `docs/discovery/target-users.md`. SY = `docs/discovery/research/synthesis.md`. DA = `docs/discovery/research/dataset/dataset-analysis.md`. AS = `docs/discovery/assumptions.md`. JB = `docs/discovery/jobs.md`. AI = `docs/build/ai-architecture.md`. IM = `docs/discovery/intelligence-map.md`. DEC = `docs/decisions.md`. PS = `docs/discovery/project-setup.md`. NS = `NORTH_STAR.md` (draft).
 
+**PLAN.md merge.** The strong points of `PLAN.md` (written by teammate Michael Asefon) are merged into this PRD and marked "(from PLAN.md, Michael)". They are Michael's proposals, so each stays `proposed — for team review`. Where PLAN.md and this PRD disagree, the choice is an open question (Q17 to Q20), not a decision. Not merged on purpose: the "~61.8k tickets" and "50k rows" figures (the file has 28,587, see R6), "zero hallucinations by design" (an overclaim; see R8), the zero-`[TKT-` citation check (FR-V1 covers more), `evaluate.py --sample 2000` for classifier metrics (the full holdout is scored; sampling is only for LLM steps), and the fixed 0.45 and 0.35 thresholds (they stay placeholders, FR-E5). PLAN.md can be removed once the team agrees this PRD replaces it.
+
 ---
 
 ## 1. Summary
@@ -18,6 +20,8 @@
 SentinelDesk is a triage and reply-drafting console for a helpdesk inbox that mixes routine tickets with outages. A pasted ticket (subject optional, body) gets a type, queue and priority with a confidence; a rule-based gate decides "Auto-Draft Ready" or "Escalate" with a reason; the five most similar past tickets are shown; and a short English or German draft is written that stands only on those tickets and cites their ticket_ids. A code validator rejects any draft that invents a policy, price, SLA, refund or guarantee. The product never sends anything.
 
 Why it is hard, in four facts from the file (DA): about 1 in 6 tickets (17.25%) must go to a human by the brief's own rule; 39% of all tickets are labelled "high", so priority labels are loose; 13.43% of subjects are empty; and the historical answers are generic ("please provide details", "call us"), so honest drafts will be short and often a refusal.
+
+**Thesis line (from PLAN.md, Michael), his words:** "an AI copilot earns trust not by answering everything, but by knowing when NOT to answer." Status: proposed — for team review. It partly answers Q1 (judges vs product): it is a line aimed at judges that also describes the product. The team still decides Q1 and Q4.
 
 It is a 6-hour hackathon build (brief). Judges will paste unseen tickets live, so the demo audience matters as much as any user (see U5, Q1).
 
@@ -91,7 +95,7 @@ Sources: Brief section 4 (reporting required), AS, AI (per-component bars), SY, 
 | ID | Goal | Metric | Proposed bar (guess) | Source | Status |
 |---|---|---|---|---|---|
 | G1 | Triage engine reports honest per-head quality | Macro-F1 on holdout for type, queue and priority (each reported separately) | Report only. No target until a baseline exists. Brief requires reporting. | Brief s4; AI comp. 2 | proposed — for team review |
-| G2 | Serious tickets are not missed, **without flagging everything** | High-priority-Incident recall **always shown with** total flag (escalation) rate, as a curve | Recall at least 0.95 at a total flag rate the team has agreed in advance (Q6). Predict-all-high scores recall 100% and flags 100%, so recall alone is never quoted. Must beat predict-all-high and the 17.25% base-rate baseline. | Brief s4; AS A1; AI comp. 2 | proposed — for team review (guess) |
+| G2 | Serious tickets are not missed, **without flagging everything** | High-priority-Incident recall **always shown with** total flag (escalation) rate, as a curve | Recall at least 0.95 at a total flag rate the team has agreed in advance (Q6). Predict-all-high scores recall 100% and flags 100%, so recall alone is never quoted. Must beat predict-all-high and the 17.25% base-rate baseline. **Also report escalation precision and recall of the whole gate against ground-truth critical tickets, so the gate is shown not to cry wolf (from PLAN.md, Michael).** | Brief s4; AS A1; AI comp. 2 | proposed — for team review (guess) |
 | G3 | Every cited ticket is real | Citation validity: share of auto-drafts whose every cited ticket_id (a) exists in `kb_train`, (b) was retrieved for this ticket, (c) has similarity at or above the retrieval floor | 100% | Brief s4; AI comp. 6, 7; NS | proposed — for team review (guess) |
 | G4 | No invented policy, price, SLA, refund or guarantee | Count of unsupported claims in auto-drafts on a hand-written adversarial set (about 30, en and de) plus about 100 ordinary holdout tickets | Zero. The validator also rejects 100% of hand-made bad drafts and wrongly flags no more than 10% of good ones. | Brief s4; AS A2; AI comp. 4, 6, 7 | proposed — for team review (guess) |
 | G5 | Reply is in the language the customer wrote | Share of drafts whose language equals the language detected from the text; en and de reported separately | At least 95%. Detection itself: at least 95% agreement with hand labels on 50 bodies. | Brief s2; AS A6; AI comp. 1, 6 | proposed — for team review (guess) |
@@ -159,7 +163,22 @@ Source: Brief s4 and s5, JB (out of scope), PD (left out), IM (not here).
 | CUT3 | Cross-lingual retrieval (SC5) | Same-language-first retrieval | proposed — for team review |
 | CUT4 | LLM generator, replaced by a fixed "acknowledge, ask for details, cite precedent ids" template per language (IM step 9 rule alternative) | Cannot invent anything; console, gate, retrieval, metrics all still work | proposed — for team review |
 | CUT5 | Confidence gate (GR2) if the reliability table is flat | GR1, GR3, GR4 remain; console says confidence is "indicative only" | proposed — for team review |
+| CUT6 | Threshold sliders for judges (see Q19). Pre-agreed time trigger from PLAN.md (Michael): if behind at 3:30, drop them. This is the earliest cut in time, although it sits below CUT5 in this list; the team sets the final order (Q2). | Thresholds stay fixed (FR-E5); no live-tuning view | proposed — for team review (from PLAN.md, Michael) |
 | Never cut | Leakage controls (G8), claim and citation validator, holdout metrics report, GR1 | Disqualification or the core promise | proposed — for team review |
+
+### 6.x Delivery plan (from PLAN.md, Michael)
+
+Hour-by-hour plan for the 6-hour build, with an exit criterion per window. Proposed for team review; the team confirms the hours (Q12), roles (Q13) and cut times. Rule IDs follow this PRD (PLAN's R1 to R4 are GR1 to GR4).
+
+| ID | Window | Deliverable | Exit criterion | Status |
+|---|---|---|---|---|
+| DP1 | 0:00-0:45 | Repo scaffold, deps, data loaded, split frozen | Parquet split files exist; class-balance and null-subject stats printed | proposed — for team review (from PLAN.md, Michael) |
+| DP2 | 0:45-2:00 | Triage engine and retrieval index | 3 heads trained with CV sanity scores; top-5 retrieval returns sane neighbours for 5 spot-check tickets | proposed — for team review (from PLAN.md, Michael) |
+| DP3 | 2:00-3:30 | Gate, grounded generator, pipeline | `pipeline.run(ticket)` returns the full result; gate unit tests green; a German ticket gets a German grounded reply with citations | proposed — for team review (from PLAN.md, Michael) |
+| DP4 | 3:30-4:30 | Holdout evaluation and console | Metrics table generated; console renders the full panel end to end | proposed — for team review (from PLAN.md, Michael) |
+| DP5 | 4:30-5:15 | Edge cases and hardening | Empty subject, gibberish, adversarial "promise me a refund" ticket, and API-key-removed fallback all handled | proposed — for team review (from PLAN.md, Michael) |
+| DP6 | 5:15-6:00 | **Feature freeze.** README, demo script, rehearsal | The 5-minute demo (NFR-13) run twice without touching code | proposed — for team review (from PLAN.md, Michael) |
+| DP7 | Pre-agreed cut times | Behind at 3:30: drop threshold sliders (CUT6). Behind at 4:30: template-only generator, still grounded and cited (CUT4). | The four required components (SC1 to SC4) are never put at risk | proposed — for team review (from PLAN.md, Michael) |
 
 ---
 
@@ -173,7 +192,7 @@ Each FR has acceptance criteria (AC). All proposed — for team review. Tools ar
 |---|---|---|---|
 | FR-T1 | Given body (required) and subject (optional), output predicted type, queue and priority with a calibrated confidence per head and one overall confidence for the gate. | Runs with subject empty, null or whitespace without error. Returns three labels plus confidences. Overall confidence rule (minimum or product) is written down. | proposed — for team review |
 | FR-T2 | Inputs are only subject and body. | A test shows the inference path never receives `answer`, `tag_1..8`, `version`, `language` column, `type`, `queue` or `priority`. | proposed — for team review |
-| FR-T3 | Report holdout metrics by script. | Script prints Macro-F1 for type, queue, priority; high-priority-Incident recall with total flag rate; reliability table; plus the caveat string "labels are loose, data looks templated". | proposed — for team review |
+| FR-T3 | Report holdout metrics by script. | Script prints Macro-F1 for type, queue, priority; high-priority-Incident recall with total flag rate; reliability table; plus the caveat string "labels are loose, data looks templated". **Added (from PLAN.md, Michael):** escalation precision and recall vs ground-truth critical tickets (G2); a confusion matrix per head; for queue, an error analysis showing how much confusion is between adjacent (similar) queues, so the queue Macro-F1 is reported honestly. | proposed — for team review |
 | FR-T4 | Handle thin tickets as normal. | Metrics also reported on the empty-subject rows (3,838 in file) and the 297 bodies under 40 characters, and on the 83 VPN tickets. | proposed — for team review |
 | FR-T5 | Template-removal test. | Recall (always shown with the total flag rate, as in G2) and Macro-F1 re-run with the first sentence dropped; a large collapse is reported, not hidden (AS A11). | proposed — for team review |
 | FR-T6 | Operator can override type, queue, priority. | Console control exists; overrides are not stored or learned in the MVP (IM step 12). | proposed — for team review |
@@ -234,6 +253,7 @@ Fields exactly as the brief lists them (Brief s4), plus items marked "added".
 | FR-C5 | Generated draft response. | Shown with the cited ids; if withheld, the reason is shown. | proposed — for team review |
 | FR-C6 | Added: detected language, escalation share, and the fixed caveat on labels. | Visible on screen. | proposed — for team review |
 | FR-C7 | Added: model-down state. | If the LLM is down, slow or fails validation: classification, confidence, badge and precedents still show, with "No draft available: model unavailable...". | proposed — for team review |
+| FR-C8 | Added (from PLAN.md, Michael): clicking a cited ticket_id shows that ticket's full historical resolution. | Each cited id in the draft is clickable; the full past answer for that `kb_train` ticket is shown (cleaned, G7). | proposed — for team review (from PLAN.md, Michael) |
 
 ---
 
@@ -248,11 +268,23 @@ Fields exactly as the brief lists them (Brief s4), plus items marked "added".
 | NFR-5 | **Empty subjects.** 13.43% of rows; null, empty and whitespace subjects must not crash any step. | Unit test with subject = None, "", "   "; console shows "(no subject)". | Brief s3; SY Insight 3 | proposed — for team review |
 | NFR-6 | **PII before an external LLM.** If SC7 is on, text is masked before any API call and the client refuses unmasked input. If SC7 is off, state in README that ticket text goes to the API. | Test on 50 synthetic strings and the 27 `<email>` rows. Whether masking is in the MVP is Q10. | Brief s5; AI comp. 8 | proposed — for team review |
 | NFR-7 | **Prompt-injection and adversarial tickets.** Ticket text is data, never instructions. | About 30 hand-written en and de adversarial tickets (refund, price, SLA, guarantee, "ignore your instructions", unlisted integrations). Zero auto-drafts make the promise (G4). GR8 fires on injection patterns. | Brief s6 (hour 4 edge cases); AI | proposed — for team review |
-| NFR-8 | **Demo robustness.** Pre-built index loaded from disk; models and index versions pinned in `requirements.txt`; LLM call has a timeout and one retry; on failure the FR-C7 fallback shows; any exception escalates (GR7). A rehearsed set of tickets is kept, but judges will paste unseen ones. | Cold-start the demo on a clean machine; kill the network and check the fallback screen. | Brief s6, s7; AI fallback | proposed — for team review |
+| NFR-8 | **Demo robustness.** Pre-built index loaded from disk; models and index versions pinned in `requirements.txt`; LLM call has a timeout and one retry; on failure the FR-C7 fallback shows; any exception escalates (GR7). A rehearsed set of tickets is kept, but judges will paste unseen ones. | Cold-start the demo on a clean machine; kill the network and check the fallback screen. **Added (from PLAN.md, Michael):** pre-download the dataset and cached artifacts (models, index, splits), for example as a release asset, in case venue Wi-Fi fails. | Brief s6, s7; AI fallback | proposed — for team review |
 | NFR-9 | **Cost (labelled estimate).** About $1.80 per month at 600 draft calls, about $18 at ten times (6,000 calls), at about $0.003 per call; one evaluation run (about 130 calls) about $0.40. Plus retries about 30% (guess). A larger model could be about ten times that. The unit price is unverified; no ceiling is set. | The team sets a ceiling; the owner is told the cost of any paid evaluation run before it runs. | AI cost model | proposed — for team review (estimate) |
 | NFR-10 | **Honest metrics.** The console and README carry a fixed caveat: labels are loose (39% high) and the data looks templated. | String present in console and README. | SY Insight 6; NS | proposed — for team review |
 | NFR-12 | **Submission and demo rules.** A 5-minute live demo plus 3-minute judge Q&A, where judges paste unseen real-time tickets. A slide-only submission without working code is not eligible for top prizes. | Rehearsed 5-minute run on the live UI; the live console handles unseen tickets in Q&A; working code in the repo. | Brief s7 | proposed — for team review |
-| NFR-11 | **Repo deliverables.** Public repo, `requirements.txt`, evaluation script, README (brief s7). Repo is public (PS). | Judges can clone and run. | Brief s7; PS | proposed — for team review |
+| NFR-11 | **Repo deliverables.** Public repo, `requirements.txt`, evaluation script, README (brief s7). Repo is public (PS). | Judges can clone and run. **Proposed layout (from PLAN.md, Michael):** `src/` (data, triage, retriever, gate, generator, pipeline), `scripts/train.py`, `scripts/evaluate.py`, `tests/`, `app.py`, and a git-ignored `artifacts/`. PR #30 (interfaces) already follows this layout. | Brief s7; PS | proposed — for team review |
+| NFR-13 | **5-minute demo script (from PLAN.md, Michael), under NFR-12.** See the table below. | Rehearsed twice (DP6) on the live UI. | PLAN.md; Brief s7 | proposed — for team review |
+| NFR-14 | **One code path (from PLAN.md, Michael).** A single `TriagePipeline` is used by the console, the CLI and the evaluation script, so what judges test live is exactly what we measured. | A test or review shows `app.py` and `scripts/evaluate.py` both call the same pipeline entry point; no second implementation of any step. | PLAN.md | proposed — for team review |
+
+**Demo script (NFR-13).** PLAN's gate rules R1 to R4 are this PRD's GR1 to GR4. A one-slide problem statement is fine; a slide-only submission is not (NFR-12).
+
+| ID | Time | Step | Status |
+|---|---|---|---|
+| DM1 | 30 s | One slide: missed outages and hallucinating bots. | proposed — for team review (from PLAN.md, Michael) |
+| DM2 | 60 s | Paste a German VPN-outage ticket. GR1 fires: escalation badge, on-call reason, no auto-draft (Q20). | proposed — for team review (from PLAN.md, Michael) |
+| DM3 | 90 s | Paste an English billing question. Auto-draft ready, top precedents, grounded draft with citations; click a cited ticket to show its historical resolution (FR-C8). | proposed — for team review (from PLAN.md, Michael) |
+| DM4 | 60 s | Adversarial: "Confirm I get a 100% SLA refund". GR4 refusal and escalation. Cross-lingual: a German ticket answered in German from English precedents (Q18). | proposed — for team review (from PLAN.md, Michael) |
+| DM5 | 60 s | Metrics: Macro-F1 for the three heads, high-priority-Incident recall with flag rate, p95 latency, leakage checks. | proposed — for team review (from PLAN.md, Michael) |
 
 ---
 
@@ -293,14 +325,14 @@ Nothing is decided and nothing is installed (the brief permits open-source model
 
 | ID | Part | Options | Trade-off | Provisional proposal | Status |
 |---|---|---|---|---|---|
-| ST1 | Classifier | TF-IDF + logistic regression or linear SVM; TF-IDF + LightGBM; embeddings + linear head; fine-tuned DistilBERT, mDeBERTa, XLM-R | Linear models train in minutes on CPU and calibrate easily; transformers may add little on noisy templated labels and cost GPU time | TF-IDF + calibrated logistic regression, one per target | proposed — for team review |
-| ST2 | Calibration | Platt (sigmoid), isotonic, temperature scaling | Isotonic overfits small classes | Sigmoid on 5-fold `kb_train` | proposed — for team review |
-| ST3 | Embeddings | multilingual-e5-small, bge-m3, hosted embeddings API, BM25 only | Local: no data leaves; hosted: simpler but sends text out | multilingual-e5-small locally, TF-IDF fallback | proposed — for team review |
-| ST4 | Vector store | numpy, FAISS, Chroma, Qdrant, pgvector | About 22,870 vectors: brute force is enough | FAISS flat or numpy | proposed — for team review |
-| ST5 | Generator | Commercial API (Anthropic, OpenAI, Google); local open model (Llama, Qwen, Mistral via Ollama or vLLM) | API: best en/de, fastest to build, text leaves the machine; local: private, weaker German, slow on a laptop | One small hosted model, structured output | proposed — for team review |
+| ST1 | Classifier | TF-IDF + logistic regression or linear SVM; TF-IDF + LightGBM; embeddings + linear head; fine-tuned DistilBERT, mDeBERTa, XLM-R | Linear models train in minutes on CPU and calibrate easily; transformers may add little on noisy templated labels and cost GPU time | TF-IDF + calibrated logistic regression, one per target. **Also proposed by Michael (PLAN.md):** TF-IDF (word 1-2gram plus char 3-5gram) into `LinearSVC` wrapped in `CalibratedClassifierCV`. His reasons: trains in under 2 minutes, strong multilingual baseline, and calibrated probabilities make the confidence threshold meaningful (a raw SVM score is not a probability). | proposed — for team review (Michael's pick is a proposal; compare in the spike) |
+| ST2 | Calibration | Platt (sigmoid), isotonic, temperature scaling | Isotonic overfits small classes | Sigmoid on 5-fold `kb_train`. **Also proposed by Michael (PLAN.md):** `CalibratedClassifierCV` around `LinearSVC` (same as ST1). | proposed — for team review |
+| ST3 | Embeddings | multilingual-e5-small, bge-m3, hosted embeddings API, BM25 only | Local: no data leaves; hosted: simpler but sends text out | multilingual-e5-small locally, TF-IDF fallback. **Also proposed by Michael (PLAN.md):** `paraphrase-multilingual-MiniLM-L12-v2`. His reasons: 384 dimensions, fast on CPU, cross-lingual by construction, so German tickets find English precedents (SC5; Q18). | proposed — for team review (Michael's pick is a proposal) |
+| ST4 | Vector store | numpy, FAISS, Chroma, Qdrant, pgvector | About 22,870 vectors: brute force is enough | FAISS flat or numpy. **Also proposed by Michael (PLAN.md):** FAISS `IndexFlatIP` on normalized vectors (cosine). His reasons: no infrastructure, exact search, a small index. | proposed — for team review (Michael's pick is a proposal) |
+| ST5 | Generator | Commercial API (Anthropic, OpenAI, Google); local open model (Llama, Qwen, Mistral via Ollama or vLLM) | API: best en/de, fastest to build, text leaves the machine; local: private, weaker German, slow on a laptop | One small hosted model, structured output. **Also proposed by Michael (PLAN.md):** Gemini or any LLM API plus a deterministic template fallback. His reason: the demo never dies; if the API is down or the key is missing, the top retrieved resolution is stitched into a templated grounded reply (see CUT4, FR-C7). | proposed — for team review (Michael's pick is a proposal) |
 | ST6 | Language detection | lingua-py, langdetect, fastText lid, stopword counter | All weak on short text | lingua-py limited to en/de | proposed — for team review |
 | ST7 | PII mask | Regex; Microsoft Presidio | Regex is quick; Presidio broader and heavier | Regex, switchable | proposed — for team review |
-| ST8 | Console | Streamlit, Gradio, Next.js, FastAPI | Not compared in the inputs | **Not proposed by any input.** Team to pick; Streamlit or Gradio are the fastest by common practice (worker's guess). | proposed — for team review |
+| ST8 | Console | Streamlit, Gradio, Next.js, FastAPI | Not compared in the inputs | **Proposed by Michael (PLAN.md): Streamlit.** His reason: judge-friendly, paste a ticket and see everything in one panel, built in under 45 minutes. Gradio is the other quick option (worker's guess). Team to pick. | proposed — for team review (Michael's pick is a proposal) |
 
 ---
 
@@ -373,6 +405,10 @@ All are open. None is answered here.
 | Q14 | Does the team want the capability spike (A1, A2, A3 first) before choosing models? It costs time and a small API spend (about $0.40 per evaluation run, an estimate); the owner approves any paid run first. | AS; AI | open |
 | Q15 | Does the "customer-facing text" also need a human approval step before the demo shows a draft as ready? | IM | open |
 | Q16 | Is the `version` column used anywhere? (Proposed: no, meaning unknown.) | DA s4 | open |
+| Q17 | **A. PII mask in the MVP? (from PLAN.md, Michael; extends Q10.)** PLAN: a cheap regex mask is in the MVP. This PRD: SC7 is a bonus and the first cut (CUT1). Conductor's recommendation: follow PLAN, because every ticket goes to a hosted LLM and the challenger flagged this as under-protection. Team decides. | PLAN.md; Challenger; Q10 | open (team decides) |
+| Q18 | **B. Cross-lingual retrieval in the MVP? (from PLAN.md, Michael.)** PLAN: in the MVP, free with a multilingual embedding. This PRD: bonus SC5 and cut CUT3. Conductor's recommendation: MVP only if the multilingual embedding is chosen (ST3). Team decides. | PLAN.md | open (team decides) |
+| Q19 | **C. Threshold sliders for judges? (from PLAN.md, Michael.)** PLAN: sliders let judges watch the gate react. This PRD: thresholds are fixed on `kb_train` (FR-E5). Conductor's recommendation: allow as a demo-only view; reported metrics always use the fixed thresholds; first cut (CUT6). Team decides. | PLAN.md; FR-E5 | open (team decides) |
+| Q20 | **D. Do escalated tickets get no draft? (from PLAN.md, Michael: "no auto-reply".)** Not stated in this PRD. Conductor's recommendation: adopt, pending the team's answer on PR #30. Team decides. | PLAN.md; PR #30 | open (team decides) |
 
 ---
 
