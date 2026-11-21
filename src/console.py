@@ -2,13 +2,14 @@
 
 import html
 import json
+import os
 from pathlib import Path
 import re
 from typing import Dict, Iterable, Optional
 
 from . import data, gate
-from .interfaces import (GR1, GR2, GR3, NO_SUBJECT, GateDecision, PipelineResult,
-                         STATUS_ESCALATE, Thresholds)
+from .interfaces import (GR1, GR2, GR3, NO_SUBJECT, OUTCOME_MODEL_UNAVAILABLE, GateDecision,
+                         PipelineResult, STATUS_ESCALATE, Thresholds)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HOLDOUT_REPORT = REPO_ROOT / "artifacts" / "eval" / "report.json"
@@ -27,6 +28,18 @@ def display_subject(subject: Optional[str]) -> str:
     if not isinstance(subject, str) or not subject.strip():
         return NO_SUBJECT
     return subject.strip()
+
+
+SECRET_ENV_VARS = ("GEMINI_API_KEY",)
+
+
+def redact_secrets(text: str) -> str:
+    """Model-error text is shown on screen (FR-C7); never let an API key appear in it."""
+    for name in SECRET_ENV_VARS:
+        value = os.environ.get(name, "").strip()
+        if len(value) >= 8:
+            text = text.replace(value, "[redacted]")
+    return text
 
 
 def cited_draft_markdown(draft: str, cited_ids: Iterable[str]) -> str:
@@ -65,6 +78,14 @@ def ticket_summary(result: PipelineResult, overrides: Optional[Dict[str, str]] =
             if precedent.ticket_id in cited_ids
         } if retrieval else {},
         "draft_note": result.draft_note,
+        "draft_outcome": draft.outcome if draft else None,
+        # FR-C7 / S4-D1: the model was down, slow or kept failing to answer. Not an escalation;
+        # the operator writes the reply and may insert the fixed ask-for-details template.
+        "model_down": bool(draft and draft.outcome == OUTCOME_MODEL_UNAVAILABLE),
+        "draft_notes": [
+            {"code": reason.code, "message": redact_secrets(reason.message)}
+            for reason in (draft.reasons if draft else [])
+        ],
         "type": overrides.get("type") or (triage.type if triage else None),
         "queue": overrides.get("queue") or (triage.queue if triage else None),
         "priority": overrides.get("priority") or (triage.priority if triage else None),

@@ -61,10 +61,26 @@ with external data and model access disabled:
 SENTINEL_OFFLINE=1 streamlit run app.py
 ```
 
+To prepare for venue Wi-Fi failing, pack the dataset, split and artifacts on a connected machine
+and restore them on the demo machine. `unpack` checks every file's SHA-256 before writing it.
+The bundle contains the CC-BY-NC-4.0 dataset: never commit it.
+
+```bash
+python -m src.demo_bundle pack sentineldesk-demo-bundle.tar.gz
+python -m src.demo_bundle unpack sentineldesk-demo-bundle.tar.gz
+python -m src.demo_bundle check
+```
+
+`check` lists what the demo will load (and what is missing), then runs one ticket through the
+pipeline with the model off.
+
 In this mode, missing local datasets fail explicitly instead of falling back to a remote
 download; generation and the promise judge do not contact an external model. If the model is
-unavailable during normal operation (including timeout or validation failure), the ticket's
-triage, escalation decision, and retrieved precedents remain visible and the draft is withheld.
+unavailable during normal operation (no key, network down, or no answer within the 8-second
+timeout and one retry), the ticket's triage, escalation decision and retrieved precedents remain
+visible with "No draft available: model unavailable", and an "Insert ask-for-details template"
+button fills a fixed reply for the operator to edit. A draft that fails validation is withheld
+and escalated (GR5).
 The app warns when the trained triage model or pre-built retrieval index is absent and a
 development fallback is in use. The prebuilt model/index bundle depends on #35 and must be
 prepared before an offline demo can use real trained artifacts.
