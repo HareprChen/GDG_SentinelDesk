@@ -45,6 +45,7 @@ Writes a short grounded draft (en/de) from retrieved precedents, checks it with 
 - The tripwire is broad on purpose (a hit costs one extra Gemini call, ~$0.003). Some of its cues were written while looking at `eval/judge_cases.jsonl`, so "0/21 promises miss the tripwire" there is optimistic: new, unseen cases are the fair test.
 - The generator, judge and pipeline-shape tests mock `call_llm` / `call_judge`; with `GEMINI_API_KEY` set, other pipeline tests may make real API calls.
 - A missing key or library is not retried; a timeout or network error is retried once.
+- `SENTINEL_MODEL` may also be set in `.env`: `gemini_json()` re-reads it after loading `.env` (the module-level `MODEL` is fixed at import, before `.env` loads). Gemini 3 models get `thinking_level=minimal` (override with `SENTINEL_THINKING_LEVEL`); default thinking took 5-10 s per draft and timed out the 8 s budget. A Google Cloud key (starts `AQ.`) is blocked on AI Studio (403); set `GOOGLE_GENAI_USE_VERTEXAI=true` to route it to Vertex AI, where only models the project has enabled answer (404 otherwise). Verified live 2026-11-21 with `gemini-3-flash-preview` on Vertex: demo rehearsal passes twice, drafts 2-5 s.
 - Known weak spot (word rule only): `eval/eval_judge.py` shows the V6/V6b word rule leaks 9/21 promises and blocks 11/19 safe drafts. The judge path has not been measured live yet (needs a key and the owner's OK).
 - The PII mask does not catch names, postal addresses, IPv6 addresses, or phone numbers with no separators.
 

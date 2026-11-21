@@ -217,14 +217,23 @@ def gemini_json(system: str, user: str, schema: Dict[str, Any], temperature: flo
         from google.genai import types
     except ImportError:
         raise LLMUnavailable("google-genai not installed")
+    # .env is read above, after this module set MODEL at import: let .env choose the model too.
+    model = os.environ.get("SENTINEL_MODEL", "").strip() or MODEL
+    extra = {}
+    if model.startswith("gemini-3"):
+        # Gemini 3 thinks by default (5-10 s on our prompts), which breaks the 8 s budget (G6).
+        # A grounded, schema-bound rewrite of retrieved answers needs no long reasoning.
+        extra["thinking_config"] = types.ThinkingConfig(
+            thinking_level=os.environ.get("SENTINEL_THINKING_LEVEL", "minimal"))
     try:
+        # GOOGLE_GENAI_USE_VERTEXAI=true (shell or .env) routes the same key to Vertex AI.
         client = genai.Client(api_key=key,
                               http_options=types.HttpOptions(timeout=int(TIMEOUT_S * 1000)))
         resp = client.models.generate_content(
-            model=MODEL, contents=user,
+            model=model, contents=user,
             config=types.GenerateContentConfig(
                 system_instruction=system, temperature=temperature,
-                response_mime_type="application/json", response_schema=schema))
+                response_mime_type="application/json", response_schema=schema, **extra))
         text = resp.text
     except Exception as exc:  # timeout, network, quota, server error: all "unavailable"
         raise LLMUnavailable("%s: %s" % (type(exc).__name__, str(exc)[:200]), transient=True)
