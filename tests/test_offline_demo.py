@@ -21,6 +21,15 @@ class TestOfflineDemo(unittest.TestCase):
             self.assertFalse(judge.enabled())
         load_dotenv.assert_not_called()
 
+    def setUp(self):
+        # Pin the stub triage: with a real trained model on disk this sample ticket can be
+        # escalated (GR1/GR2) before drafting, and the draft path these tests need never runs.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        patcher = mock.patch.object(classifier, "MODEL_PATH", Path(tmp.name) / "none.joblib")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_offline_pipeline_keeps_triage_and_precedents_when_model_is_unavailable(self):
         with mock.patch.dict(os.environ, {"SENTINEL_OFFLINE": "1"}):
             result = pipeline.run("Login", "I cannot log in to the portal.")
@@ -63,7 +72,7 @@ class TestOfflineDemo(unittest.TestCase):
                 self.assertTrue(any("Retrieved precedents" in item.value
                                     for item in app.subheader))
                 self.assertTrue(any("No draft available" in item.value
-                                    for item in app.info))
+                                    for item in app.warning))
                 load_raw.assert_not_called()
 
     def test_validation_failure_keeps_triage_and_retrieval_visible(self):

@@ -4,11 +4,20 @@ from pathlib import Path
 
 import streamlit as st
 
-from src import classifier, offline, retriever
-from src.console import (PRIORITY_OPTIONS, QUEUE_OPTIONS, TYPE_OPTIONS,
+from src import offline
+
+offline.apply()  # before the model modules load, so cached model libraries stay off the network
+
+from src import classifier, generator, retriever  # noqa: E402
+from src.console import (PRIORITY_OPTIONS, QUEUE_OPTIONS, TYPE_OPTIONS,  # noqa: E402
                          load_holdout_escalation_summary, session_escalation_summary,
                          ticket_summary)
-from src.pipeline import run
+from src.pipeline import run  # noqa: E402
+
+
+def insert_ask_details_template(language):
+    """S4-D1: the operator asked for the fixed, fact-free ask-for-details text."""
+    st.session_state.reply_editor = generator.ask_details_template(language)
 
 
 st.set_page_config(page_title="SentinelDesk", page_icon="SD", layout="wide")
@@ -45,6 +54,7 @@ if submitted:
         st.session_state.latest_ticket_result = result
         for field in ("type", "queue", "priority"):
             st.session_state.pop("override_" + field, None)
+        st.session_state.pop("reply_editor", None)
 
 if st.session_state.latest_ticket_result is not None:
     result = st.session_state.latest_ticket_result
@@ -133,6 +143,15 @@ if st.session_state.latest_ticket_result is not None:
         st.write(view["draft"])
         if view["cited_ids"]:
             st.caption("Cited tickets: %s" % ", ".join(view["cited_ids"]))
+    elif view["model_down"]:
+        # FR-C7: triage, badge and precedents above stay valid; only the draft is missing.
+        st.warning("No draft available: model unavailable. Write the reply yourself; the "
+                   "triage, escalation decision and precedents above are unaffected.")
+        for note in view["draft_notes"]:
+            st.caption("%s: %s" % (note["code"], note["message"]))
+        st.button("Insert ask-for-details template", on_click=insert_ask_details_template,
+                  args=(view["language"],))
+        st.text_area("Your reply (not sent from here)", key="reply_editor", height=140)
     else:
         st.info(view["draft_note"] or "Draft withheld")
 
