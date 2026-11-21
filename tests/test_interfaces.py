@@ -255,10 +255,6 @@ class TestClean(unittest.TestCase):
         for bad in ("<acc_num>", "<Tel-Nummer>", "<NAME>", "<br", "</br>"):
             self.assertNotIn(bad, out)
 
-    def test_split_stub_is_explicit(self):
-        with self.assertRaises(NotImplementedError):
-            data.load_split()
-
     def test_escalation_share(self):
         rs = [pipeline.run("VPN", "Total outage of our VPN, hospital offline."),
               pipeline.run("Login", BODY)]

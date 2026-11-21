@@ -18,19 +18,20 @@ from pathlib import Path
 
 import pandas as pd
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
 RANDOM_STATE = 42
 TRAIN_FRACTION = 0.8
-RAW_PATH = Path("data/raw/tickets.csv")
-PROCESSED_DIR = Path("data/processed")
+RAW_PATH = REPO_ROOT / "data" / "raw" / "tickets.csv"
+PROCESSED_DIR = REPO_ROOT / "data" / "processed"
 HF_DATASET = "Tobi-Bueck/customer-support-tickets"
 
 
-def load_raw(path: str | Path = RAW_PATH) -> pd.DataFrame:
+def load_raw(path: str | Path | None = None) -> pd.DataFrame:
     """Load the raw tickets. Local CSV first; fall back to Hugging Face.
 
     A Hugging Face download is cached to ``path`` so later runs are local.
     """
-    path = Path(path)
+    path = Path(path) if path is not None else RAW_PATH
     if path.exists():
         return pd.read_csv(path)
     if os.environ.get("SENTINEL_OFFLINE", "").strip().lower() in {
