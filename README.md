@@ -24,3 +24,6 @@ streamlit run app.py
 ```
 
 Enter an optional subject and the ticket body, then submit it to run the pipeline.
+The result panel shows triage labels and confidence, the escalation badge and reasons,
+retrieved precedent IDs/similarities/snippets, any validated draft and citations, detected
+language, and per-ticket latency.

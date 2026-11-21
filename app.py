@@ -26,23 +26,54 @@ if submitted:
         with st.spinner("Running SentinelDesk..."):
             view = ticket_summary(run(subject or None, body))
 
-        st.subheader(view["status"])
+        if view["status"] == "Auto-Draft Ready":
+            st.success("Auto-Draft Ready")
+        else:
+            st.error("Escalate to On-Call Engineer")
+
         col1, col2, col3, col4 = st.columns(4)
         col1.metric("Subject", view["subject"])
         col2.metric("Type", view["type"] or "Unavailable")
         col3.metric("Queue", view["queue"] or "Unavailable")
         col4.metric("Priority", view["priority"] or "Unavailable")
 
-        st.caption("Language: %s" % (view["language"] or "unknown"))
-
         if view["reasons"]:
             st.markdown("**Escalation reasons**")
             for reason in view["reasons"]:
-                st.write("- " + reason)
+                st.write("- **%s:** %s" % (reason["code"], reason["message"]))
+
+        st.markdown("**Confidence**")
+        confidence_cols = st.columns(4)
+        for column, key, label in zip(
+                confidence_cols, ("type", "queue", "priority", "overall"),
+                ("Type", "Queue", "Priority", "Overall")):
+            score = view["confidence"].get(key)
+            column.metric(label, "%.1f%%" % (score * 100) if score is not None else "Unavailable")
+
+        st.caption("Detected language: %s" % (view["language"] or "unknown"))
+        st.metric("Total latency", "%.1f ms" % view["latency_ms"])
+        if view["timings_ms"]:
+            with st.expander("Pipeline timing details"):
+                st.json(view["timings_ms"])
+
+        st.subheader("Retrieved precedents")
+        if view["precedents"]:
+            st.table([
+                {
+                    "Ticket ID": precedent["ticket_id"],
+                    "Similarity": "%.1f%%" % (precedent["similarity"] * 100),
+                    "Snippet": precedent["snippet"],
+                }
+                for precedent in view["precedents"]
+            ])
+        else:
+            st.info("No precedents were retrieved.")
 
         st.subheader("Generated draft")
         if view["draft"]:
             st.write(view["draft"])
+            if view["cited_ids"]:
+                st.caption("Cited tickets: %s" % ", ".join(view["cited_ids"]))
         else:
             st.info(view["draft_note"] or "Draft withheld")
 
