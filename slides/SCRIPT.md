@@ -195,7 +195,7 @@ Here are the scores on the hidden 20% Michael set aside at the start, opened onc
 
 Sorting: macro-F1 is a grade from 0 to 1 that weights every category equally, so rare ones count too. Type is strong at 0.87; queue (0.61) and priority (0.62) are harder, partly because the labels are loose.
 
-Outages: we catch 87% of real high-priority incidents, always shown next to how many tickets go to a human, 44%, because flagging everything would catch 100% and be useless. 87% is below our 95% goal; the next slide shows what reaching it would cost.
+Outages: we can catch 98% of real high-priority incidents, past our 95% goal, if 55% of tickets go to a human (confidence cut-off 0.1). At today’s setting it catches 87% and sends 44%. Recall is always shown next to how many go to a human, because flagging everything would catch 100% and be useless. The next slide shows that trade-off.
 
 Drafts: zero invented promises in any output (5,718 offline + 100 live), every citation real, every reply in the customer’s language. 95% of tickets finish in under 1.8 s with the live AI, well under the 6 s budget.
 

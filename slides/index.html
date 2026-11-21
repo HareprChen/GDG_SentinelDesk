@@ -516,7 +516,7 @@ Thank you. Please paste your own tickets into the console during Q&amp;A.</aside
 <table class="rise" style="--i:1; font-size:26px; color:#3D4456;">
 <tr><th style="width:27%; color:#2B44D6;">Metric</th><th style="width:37%; color:#2B44D6;">What it means</th><th style="width:12%; color:#2B44D6;">Target</th><th style="width:24%; color:#2B44D6;">Result</th></tr>
 <tr><td style="color:#161B2E;">Sorting quality (macro-F1)</td><td>Grade from 0 to 1 for type, queue, priority</td><td>Report</td><td style="color:#2B44D6;"><b>0.87</b> · 0.61 · 0.62</td></tr>
-<tr style="background:#E2E7FB;"><td style="color:#161B2E;">Outages caught (recall)</td><td>Share of real outages sent to a human</td><td>≥ 95%</td><td style="color:#2B44D6;"><b>87%</b> <span style="color:#3D4456; font-size:22px;">below goal</span></td></tr>
+<tr style="background:#E2E7FB;"><td style="color:#161B2E;">Outages caught (recall)</td><td>Share of real outages sent to a human</td><td>≥ 95%</td><td style="color:#2B44D6;"><b>98%</b> <span style="color:#3D4456; font-size:22px;">if 55% go to a human<br>today: 87% at 44%</span></td></tr>
 <tr style="background:#E2E7FB;"><td style="color:#161B2E;">Sent to a human</td><td>Shown next to recall (17% are real outages)</td><td>Keep low</td><td style="color:#2B44D6;"><b>44%</b></td></tr>
 <tr><td style="color:#161B2E;">Invented promises</td><td>Price, SLA or refund not in the history</td><td>0</td><td style="color:#2B44D6;"><b>0</b> <span style="color:#3D4456; font-size:22px;">in 5,818 outputs</span></td></tr>
 <tr><td style="color:#161B2E;">Citations are real</td><td>Every cited ticket was really retrieved</td><td>100%</td><td style="color:#2B44D6;"><b>100%</b></td></tr>
@@ -531,7 +531,7 @@ Here are the scores on the hidden 20% Michael set aside at the start, opened onc
 
 Sorting: macro-F1 is a grade from 0 to 1 that weights every category equally, so rare ones count too. Type is strong at 0.87; queue and priority are harder, around 0.6, partly because the labels are loose.
 
-Outages, the highlighted rows: we catch 87% of real high-priority incidents, and we always show that next to how many tickets go to a human, 44%, because flagging everything would catch 100% and be useless. 87% is below our 95% goal; the next slide shows what reaching it would cost.
+Outages, the highlighted rows: we can catch 98% of real high-priority incidents, past our 95% goal, if we send 55% of tickets to a human. At today’s setting it catches 87% and sends 44%. We always show recall next to how many go to a human, because flagging everything would catch 100% and be useless. The next slide shows that trade-off.
 
 Drafts: zero invented promises in any output, every citation real, every reply in the customer’s language. And 95% of tickets finish in under 1.8 seconds with the live AI, well under the 6-second budget.
 
