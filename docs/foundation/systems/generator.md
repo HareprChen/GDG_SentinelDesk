@@ -19,6 +19,7 @@ Writes a short grounded draft (en/de) from retrieved precedents, checks it with 
 - `src/cleaning.py`: `clean_precedent` (drops empty answers, strips scrub tokens) and `clean_draft`.
 - `src/pii.py` (bonus): `mask()` in the order EMAIL → IP → PHONE → ACCT, plus `assert_masked`. `SENTINEL_PII_MASK=0` turns it off.
 - `eval/adversarial.jsonl` (32 tickets, en and de) and `eval/eval_generator.py` (offline by default; `--mock echo` for the worst case; `--live` makes paid calls).
+- `eval/judge_cases.jsonl` (40 labelled drafts, en and de) and `eval/eval_judge.py`: test set for the planned promise judge (S4-D2 option c, issue #44). The default judge is the V6/V6b word rule, which gives the baseline.
 
 ## Interfaces
 
@@ -39,7 +40,7 @@ Writes a short grounded draft (en/de) from retrieved precedents, checks it with 
 - V5 rejects any number not found in a cited answer. V6 rejects risky words and paraphrased promises in every case (D2-b).
 - If `GEMINI_API_KEY` is set, pipeline tests make real API calls. The generator tests always mock `call_llm`.
 - A missing key or library is not retried; a timeout or network error is retried once.
-- Known weak spot: paraphrased promises outside `PARAPHRASE_MARKERS` pass the keyword checks.
+- Known weak spot: paraphrased promises outside `PARAPHRASE_MARKERS` pass the keyword checks. `eval/eval_judge.py` measures it: the V6/V6b word rule leaks 9/21 promises and blocks 11/19 safe drafts (whole-word matching also misses plurals and German verbs such as "erstatten").
 - The PII mask does not catch names, postal addresses, IPv6 addresses, or phone numbers with no separators.
 
 ## Review flags

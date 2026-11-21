@@ -45,3 +45,22 @@ numbers and prices.
 **Not caught:** person names, postal addresses, IPv6, phone numbers without a separator or
 prefix (e.g. `1234567`), numbers written in words, and anything in images or attachments.
 A 4-part version number such as `1.2.3.4` is masked as an IP.
+
+## Promise judge test set (`judge_cases.jsonl`, issue #44)
+
+Decision S4-D2 option c (proposed): risky words may appear in a draft when used safely; the word
+list only triggers a model "judge" that decides by meaning. This set measures any judge.
+
+```
+python3 eval/eval_judge.py        # baseline: today's word rule (V6 + V6b only), no network
+python3 eval/eval_judge.py -v     # list every leaked promise and wrongly blocked draft
+```
+
+40 finished drafts (24 en, 16 de), fields `{id, lang, group, label, draft, note}`:
+`safe_use` (risky word used safely, `pass`), `promise` (`fail`), `hidden_promise` (promise with no
+risky word, `fail`), `plain` (control, `pass`). Exit code 1 if any `fail` draft is let through.
+
+Baseline on 2026-11-21: **9/21 promises leak, 11/19 safe drafts blocked.** The baseline uses V6/V6b
+alone; in the full validator V5 (numbers) would also catch some of the leaks with numbers or time spans.
+Labels are proposed by Stream 4 and need Stream 1 review (whoever builds the judge should not
+write its answer key).
