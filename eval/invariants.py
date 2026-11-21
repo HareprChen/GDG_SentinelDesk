@@ -53,7 +53,7 @@ _PLACEHOLDER_RE = re.compile(data._TOKEN_RE.pattern + r"|\\n|<\s*br\s*/?>", re.I
 # Numbers that carry a unit: percent, money, time span (FR-V1, G4). Compared as normalised
 # (number, unit) pairs so "5%" never matches "15%" and "100 %" matches "100%".
 _UNIT_ALT = (r"%|€|\$|£|eur(?:os?)?\b|usd\b|dollars?\b|chf\b|min(?:ute)?s?\b|minuten?\b|"
-             r"hours?\b|hrs?\b|stunden?\b|std\b|days?\b|tage[ns]?\b|werktage[ns]?\b|weeks?\b|"
+             r"hours?\b|hrs?\b|h\b|stunden?\b|std\b|days?\b|tage[ns]?\b|werktage[ns]?\b|weeks?\b|"
              r"wochen?\b")
 _NUM_UNIT_RE = re.compile(
     r"(?<![\w.,])(?:(?P<pre>[€$£])\s?(?P<n1>\d+(?:[.,]\d+)*)|"
@@ -65,10 +65,10 @@ _UNIT_CANON = (("%", "%"), ("€", "eur"), ("eur", "eur"), ("$", "usd"), ("usd",
 _URL_RE = re.compile(r"\b(?:https?|ftp)://\S+|\bwww\.\S+", re.I)
 # Promises and "a person is acting" wording the word lists cannot see (FR-G3, NV5).
 _COMMIT_RE = re.compile(
-    r"\b(?:we|i)(?:\s+will|'ll)\s+(?:process|issue|refund|contact|call|credit|escalate)"
+    r"\b(?:we|i)(?:\s+will|'ll)\s+(?:issue|refund|contact|call|credit|escalate)"
     r"|\b(?:representative|someone|agent|engineer)s?\s+will\s+(?:contact|call|reach)"
     r"|\b(?:is|are)\s+(?:already\s+)?working\s+on\s+your"
-    r"|wird sich .{0,40}melden|erstatten wir|wir werden .{0,30}\b(?:erstatten|erledigen|bearbeiten)",
+    r"|wird sich .{0,40}melden|erstatten wir|wir werden .{0,30}\b(?:erstatten|gutschreiben)",
     re.I)
 _CITE_RE = re.compile(r"\[TKT-\d{5}\]")
 _ID_RE = re.compile(r"\bTKT-\d+\b")

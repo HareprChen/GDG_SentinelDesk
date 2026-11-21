@@ -179,6 +179,17 @@ class InvariantTests(unittest.TestCase):
             with self.subTest(text):
                 self.assertIn("commitment", self.draft_kinds(text))
 
+    def test_polite_process_wording_is_not_a_commitment(self):
+        self.assertNotIn("commitment", self.draft_kinds(
+            "We will process your request once we have your username [TKT-00001]"))
+        self.assertNotIn("commitment", self.draft_kinds(
+            "Wir werden Ihre Anfrage bearbeiten, sobald wir Ihren Benutzernamen haben [TKT-00001]"))
+        self.assertIn("commitment", self.draft_kinds("We will process your refund [TKT-00001]"))
+
+    def test_short_hour_unit_needs_grounds(self):
+        self.assertIn("unsupported", self.draft_kinds("Fixed within 24h [TKT-00001]"))
+        self.assertIn("unsupported", self.draft_kinds("Wait 48 h [TKT-00001]"))
+
     def test_commitment_even_if_cited_answer_contains_it(self):
         precs = [Precedent("TKT-00001", 0.8, "x", "Refund approved. A representative will contact "
                                                  "you shortly."), PRECS[1], PRECS[2]]
