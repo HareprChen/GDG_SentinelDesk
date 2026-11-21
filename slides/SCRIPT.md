@@ -1,6 +1,6 @@
 # SentinelDesk pitch: speaker script
 
-5 minutes including the live demo, 12 slides. Slides: https://lottooooo.github.io/GDG_SentinelDesk/ (press N for these notes on the slide).
+5 minutes including the live demo, 11 slides. Slides: https://lottooooo.github.io/GDG_SentinelDesk/ (press N for these notes on the slide).
 
 ## Who says what
 
@@ -8,9 +8,9 @@
 |---|---|---|---|
 | Lotto | 1–3: cover, background, problem | 3 | 0:00–0:45 |
 | Michael | 4–5: solution, clean and split the data | 2 | 0:45–1:20 |
-| Harper | 6–8: engine, pull it apart, safety gate | 3 | 1:20–2:20 |
+| Harper | 6–7: engine, pull it apart | 2 | 1:20–2:00 |
 | Coco | 9–10: what “grounded” means, live demo (Michael at the keyboard) | 2 | 2:20–4:20 |
-| Prabesh | 11–12: risks, metrics | 2 | 4:20–5:00 |
+| Prabesh | 8, 11: safety gate, risks and close | 2 | 2:00–2:20, 4:20–5:00 |
 
 ## Brief coverage: must-haves first, bonus only if time
 
@@ -21,11 +21,11 @@
 | Retrieval of top past tickets (ID, similarity, snippet) | Must-have | Demo scenario 2 |
 | Grounded en/de draft citing ticket IDs, no invented policy | Must-have | “Grounded” slide; demo scenarios 2 and 3 |
 | Console: latency + all fields above | Must-have | Demo (checklist in the demo notes) |
-| Macro-F1 and high-priority Incident recall on the holdout | Must-have | Metrics slide |
+| Macro-F1 and high-priority Incident recall on the holdout | Must-have | Not on a slide (metrics slide removed); answer in Q&A from the eval report |
 | Zero data leakage | Must-have | Clean-and-split slide |
-| Cross-lingual precedent matching | Bonus | Backup B1 in demo notes; one line in metrics notes |
-| Outage / burst detection banner | Bonus | Backup B2 in demo notes; one line in metrics notes |
-| PII guardrail before the AI call | Bonus | Backup B3 in demo notes; one line in metrics notes |
+| Cross-lingual precedent matching | Bonus | Backup B1 in demo notes; one line in risks notes |
+| Outage / burst detection banner | Bonus | Backup B2 in demo notes; one line in risks notes |
+| PII guardrail before the AI call | Bonus | Backup B3 in demo notes; one line in risks notes |
 
 ## 1. SentinelDesk
 
@@ -34,9 +34,9 @@ SPEAKER: Lotto (product and evaluation)
 
 Hi, I’m Lotto. We’re Harper, Coco, Lotto, Prabesh and Michael, and this is SentinelDesk: a copilot for IT helpdesks that knows when NOT to answer.
 
-TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · clean and split 0:20 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks 0:15 · metrics 0:25.
+TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · clean and split 0:20 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks and close 0:40.
 
-WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Michael 4–5 (0:45–1:20) · Harper 6–8 (1:20–2:20) · Coco 9–10, incl. live demo with Michael at the keyboard (2:20–4:20) · Prabesh 11–12 (4:20–5:00).
+WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Michael 4–5 (0:45–1:20) · Harper 6–7 (1:20–2:00) · Prabesh 8 (2:00–2:20) · Coco 9–10, incl. live demo with Michael at the keyboard (2:20–4:20) · Prabesh 11 (4:20–5:00).
 
 ## 2. Background: what 28,587 past tickets told us
 
@@ -94,10 +94,12 @@ Pulled apart, each layer does one job and can be tested on its own.
 
 The one in the middle matters most: the safety gate is plain code, not AI. The AI can add a reason to escalate, but it can never remove one, so it can’t talk its way past the gate.
 
+Hand over: “Prabesh, what does the gate check?”
+
 ## 8. What the safety gate checks on every ticket
 
 [2:00 – 2:20 · about 20 seconds]
-SPEAKER: Harper (classifier and safety gate)
+SPEAKER: Prabesh (search and wrap-up)
 
 The gate checks six things on every ticket: the outage rule, low confidence, no close match in past tickets, unsupported asks like refunds, prices or SLAs, tickets too thin to read, and prompt injection, which is instructions hidden inside a ticket.
 
@@ -162,19 +164,10 @@ Hand over: “Prabesh, what could go wrong?”
 
 ## 11. Risks, and what we do about them
 
-[4:20 – 4:35 · about 15 seconds] Name two or three; the slide covers the rest.
+[4:20 – 5:00 · about 40 seconds · last slide] Name two or three; the slide covers the rest.
 SPEAKER: Prabesh (search and wrap-up)
 
 We know where this can go wrong. Labels are messy, so we never show one flattering score alone. Clever phrasing can slip past a word checker, so nothing is sent without a person. If the AI service goes down, everything except the draft still works. And we built this from a dataset, so our next step is a pilot with a real support team.
-
-So how do we know it works?
-
-## 12. Metrics: how we know it works
-
-[4:35 – 5:00 · about 25 seconds · last slide] Fill in the Result column after the final evaluation run.
-SPEAKER: Prabesh (search and wrap-up)
-
-Here are the scores on the hidden 20% Michael set aside at the start. The highlighted rows matter most: outages caught, called recall, always shown next to how many tickets we send to a human, because flagging everything would catch 100% and be useless. We also check real citations, zero invented promises, the right language, and under 8 seconds per ticket. Honest caveat: the labels are loose, so this describes this dataset, not every helpdesk.
 
 BACKUP, ONLY IF 10+ SECONDS LEFT: “We also built all three optional features from the brief: cross-lingual matching, an outage burst banner, and a PII guardrail that masks personal data before it reaches the AI. Happy to show them in Q&A.”
 

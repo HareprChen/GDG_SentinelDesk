@@ -175,9 +175,9 @@ SPEAKER: Lotto (product and evaluation)
 
 Hi, I’m Lotto. We’re Harper, Coco, Lotto, Prabesh and Michael, and this is SentinelDesk: a copilot for IT helpdesks that knows when NOT to answer.
 
-TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · clean and split 0:20 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks 0:15 · metrics 0:25.
+TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · clean and split 0:20 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks and close 0:40.
 
-WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Michael 4–5 (0:45–1:20) · Harper 6–8 (1:20–2:20) · Coco 9–10, incl. live demo with Michael at the keyboard (2:20–4:20) · Prabesh 11–12 (4:20–5:00).</aside>
+WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Michael 4–5 (0:45–1:20) · Harper 6–7 (1:20–2:00) · Prabesh 8 (2:00–2:20) · Coco 9–10, incl. live demo with Michael at the keyboard (2:20–4:20) · Prabesh 11 (4:20–5:00).</aside>
 </section>
 <section id="facts" class="alt">
 <h2 class="title">Background: what 28,587 past tickets told us</h2>
@@ -317,7 +317,9 @@ SPEAKER: Harper (classifier and safety gate)
 
 Pulled apart, each layer does one job and can be tested on its own.
 
-The one in the middle matters most: the safety gate is plain code, not AI. The AI can add a reason to escalate, but it can never remove one, so it can’t talk its way past the gate.</aside>
+The one in the middle matters most: the safety gate is plain code, not AI. The AI can add a reason to escalate, but it can never remove one, so it can’t talk its way past the gate.
+
+Hand over: “Prabesh, what does the gate check?”</aside>
 </section>
 <section id="gate">
 <h2 class="title" style="margin-bottom:24px;">What the safety gate checks on every ticket</h2>
@@ -330,7 +332,7 @@ The one in the middle matters most: the safety gate is plain code, not AI. The A
 <div class="cell r2 rise" style="--i:6"><svg class="xi" style="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><p class="label">PROMPT INJECTION</p><p class="body">“Ignore your instructions” in a ticket is a red flag, not a command.</p></div>
 </div>
 <aside>[2:00 – 2:20 · about 20 seconds]
-SPEAKER: Harper (classifier and safety gate)
+SPEAKER: Prabesh (search and wrap-up)
 
 The gate checks six things on every ticket: the outage rule, low confidence, no close match in past tickets, unsupported asks like refunds, prices or SLAs, tickets too thin to read, and prompt injection, which is instructions hidden inside a ticket.
 
@@ -427,31 +429,10 @@ Hand over: “Prabesh, what could go wrong?”</aside>
 <div class="cell r2 rise" style="--i:5; padding-top:28px; padding-bottom:28px;"><p class="label">AI SERVICE DOWN</p><p class="body">The drafting model can fail or time out.</p><p class="body" style="font-size:24px; color:#2B44D6;">→ Sorting, badge and past tickets still show. No draft beats a wrong one.</p></div>
 <div class="cell r2 rise" style="--i:6; padding-top:28px; padding-bottom:28px;"><p class="label">NO REAL USERS YET</p><p class="body">Built from a dataset. No helpdesk agent has tried it.</p><p class="body" style="font-size:24px; color:#2B44D6;">→ Next step: a pilot with a real support team.</p></div>
 </div>
-<aside>[4:20 – 4:35 · about 15 seconds] Name two or three; the slide covers the rest.
+<aside>[4:20 – 5:00 · about 40 seconds · last slide] Name two or three; the slide covers the rest.
 SPEAKER: Prabesh (search and wrap-up)
 
 We know where this can go wrong. Labels are messy, so we never show one flattering score alone. Clever phrasing can slip past a word checker, so nothing is sent without a person. If the AI service goes down, everything except the draft still works. And we built this from a dataset, so our next step is a pilot with a real support team.
-
-So how do we know it works?</aside>
-</section>
-<section id="metrics" class="alt">
-<h2 class="title" style="margin-bottom:32px;">Metrics: how we know it works</h2>
-<table class="rise" style="--i:1; font-size:26px; color:#3D4456;">
-<tr><th style="width:32%; color:#2B44D6; text-align:left;">Metric</th><th style="width:38%; color:#2B44D6; text-align:left;">What it means</th><th style="width:15%; color:#2B44D6; text-align:left;">Target</th><th style="width:15%; color:#2B44D6; text-align:left;">Result</th></tr>
-<tr><td style="color:#161B2E;">Sorting quality (macro-F1)</td><td>Grade for type, queue and priority</td><td>Report</td><td style="color:#2B44D6;">[__]</td></tr>
-<tr style="background:#E2E7FB;"><td style="color:#161B2E;">Outages caught (recall)</td><td>Share of real outages we flagged</td><td>≥ 95%</td><td style="color:#2B44D6;">[__]</td></tr>
-<tr style="background:#E2E7FB;"><td style="color:#161B2E;">Sent to a human</td><td>Always shown next to recall</td><td>Team cap</td><td style="color:#2B44D6;">[__]</td></tr>
-<tr><td style="color:#161B2E;">Citations are real</td><td>Every cited ticket was retrieved</td><td>100%</td><td style="color:#2B44D6;">[__]</td></tr>
-<tr><td style="color:#161B2E;">Invented promises</td><td>On 32 trick tickets</td><td>0</td><td style="color:#2B44D6;">[__]</td></tr>
-<tr><td style="color:#161B2E;">Right language</td><td>Reply matches the customer</td><td>≥ 95%</td><td style="color:#2B44D6;">[__]</td></tr>
-<tr><td style="color:#161B2E;">Speed (p95)</td><td>95% of tickets faster than this</td><td>&lt; 8 s</td><td style="color:#2B44D6;">[__]</td></tr>
-<tr><td style="color:#161B2E;">Test leakage</td><td>Hidden test tickets seen in training</td><td>0</td><td style="color:#2B44D6;">[__]</td></tr>
-</table>
-<p class="body rise" style="--i:3; margin-top:auto; font-size:24px;">Measured on the hidden 20% of the data (5,717 tickets). Labels are loose and the text looks templated, so scores describe this dataset, not every helpdesk.</p>
-<aside>[4:35 – 5:00 · about 25 seconds · last slide] Fill in the Result column after the final evaluation run.
-SPEAKER: Prabesh (search and wrap-up)
-
-Here are the scores on the hidden 20% Michael set aside at the start. The highlighted rows matter most: outages caught, called recall, always shown next to how many tickets we send to a human, because flagging everything would catch 100% and be useless. We also check real citations, zero invented promises, the right language, and under 8 seconds per ticket. Honest caveat: the labels are loose, so this describes this dataset, not every helpdesk.
 
 BACKUP, ONLY IF 10+ SECONDS LEFT: “We also built all three optional features from the brief: cross-lingual matching, an outage burst banner, and a PII guardrail that masks personal data before it reaches the AI. Happy to show them in Q&amp;A.”
 
