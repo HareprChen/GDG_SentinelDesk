@@ -17,6 +17,27 @@ from src.interfaces import (GR1, GR3, GR6, OUTCOME_MODEL_UNAVAILABLE,  # noqa: E
 BODY = "I cannot log in to the portal since this morning, please help."
 
 
+# These are CONTRACT tests: they check shapes and rules against the issue #2 stubs. Once a real
+# classifier is trained (artifacts/triage_model.joblib, Stream 2 #8), triage() would use it and
+# its real numbers would break the stub-based expectations. So pin the stub for this module only.
+# The anchor suite (tests/test_anchors.py, Stream 6) is the one that runs against the real model.
+_REAL_MODEL_PATH = None
+
+
+def setUpModule():
+    global _REAL_MODEL_PATH
+    from src import classifier
+    _REAL_MODEL_PATH = classifier.MODEL_PATH
+    classifier.MODEL_PATH = classifier.REPO / "artifacts" / "__contract_tests_use_the_stub__"
+    triage._MODEL = triage._MODEL_FROM = None
+
+
+def tearDownModule():
+    from src import classifier
+    classifier.MODEL_PATH = _REAL_MODEL_PATH
+    triage._MODEL = triage._MODEL_FROM = None
+
+
 class TestSubjectSafety(unittest.TestCase):
     def test_odd_subjects_never_crash(self):
         for subj in (None, "", "  "):
