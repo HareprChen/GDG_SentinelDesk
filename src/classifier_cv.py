@@ -15,6 +15,7 @@ from . import classifier, gate
 from .classifier import HEADS, HIGH, INCIDENT
 
 REPORT_PATH = classifier.REPO / "artifacts" / "triage_cv_report.json"
+OOF_PATH = classifier.REPO / "artifacts" / "triage_cv_oof.json"   # per-row out-of-fold probs
 BINS = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0001)
 
 
@@ -101,7 +102,12 @@ def main(argv) -> int:
     folds = int(argv[0]) if argv else 3
     rows = classifier.kb_train_rows()
     print("kb_train rows: %d; %d-fold out-of-fold predictions..." % (len(rows), folds), flush=True)
-    res = report(rows, out_of_fold(rows, folds))
+    oof = out_of_fold(rows, folds)
+    # Keep the per-row out-of-fold probabilities (kb_train only, git-ignored) so threshold
+    # questions can be answered without retraining.
+    OOF_PATH.write_text(json.dumps([{"ticket_id": r.get("ticket_id"), **p}
+                                    for r, p in zip(rows, oof)]), encoding="utf-8")
+    res = report(rows, oof)
     res["folds"] = folds
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.write_text(json.dumps(res, indent=2), encoding="utf-8")
