@@ -23,6 +23,7 @@ CONF_FLOOR = 0.45       # GR2: conf_overall below this escalates. From PLAN R2, 
 RETRIEVAL_FLOOR = 0.35  # GR3: top similarity below this escalates. From PLAN R3, not tuned.
 GR1_FLOOR = 0.5         # GR1: p_high AND p_incident at or above this escalates. Not tuned.
 MIN_TEXT_WORDS = 5      # GR6: cleaned subject + body together, fewer words is "too thin".
+MIN_PRECEDENTS = 3      # GR3 / FR-R1: fewer usable precedents than this = "no close precedent".
 _OUTCOMES = (OUTCOME_OK, OUTCOME_MODEL_UNAVAILABLE, OUTCOME_VALIDATION_FAILED)
 
 # Fixed rule order (FR-E1): rules computed in gate(), then detector reasons, then finalize's.
@@ -78,13 +79,16 @@ def rule_gr2(tri: TriageResult, tau: float) -> Optional[Reason]:
 
 
 def rule_gr3(ret: RetrievalResult, tau: float) -> Optional[Reason]:
-    """No close precedent: Stream 3's own flag, or top similarity below our floor."""
-    top = ret.results[0].similarity if ret.results else 0.0
-    if not _finite(top):
-        top = 0.0
-    if ret.gr3 or top < tau:
-        return Reason(GR3, ret.gr3_reason or
-                      "No close past ticket (best match %.2f): not auto-drafting" % top)
+    """No close precedent (PRD GR3, FR-R1): Stream 3's own flag, or fewer than MIN_PRECEDENTS
+    results clear our similarity floor. NaN similarity counts as 0."""
+    if ret.gr3:
+        return Reason(GR3, ret.gr3_reason or "No close past ticket: not auto-drafting")
+    sims = [p.similarity if _finite(p.similarity) else 0.0 for p in ret.results]
+    usable = sum(1 for s in sims if s >= tau)
+    if usable < MIN_PRECEDENTS:
+        top = max(sims) if sims else 0.0
+        return Reason(GR3, "Only %d close past ticket%s (need %d; best match %.2f): not auto-drafting"
+                      % (usable, "" if usable == 1 else "s", MIN_PRECEDENTS, top))
     return None
 
 
@@ -121,7 +125,9 @@ def gate(ticket: Ticket, triage: TriageResult, retrieval: RetrievalResult,
     th = thresholds or Thresholds()
     tau_c = CONF_FLOOR if th.tau_confidence is None else th.tau_confidence
     tau_r = RETRIEVAL_FLOOR if th.tau_retrieval is None else th.tau_retrieval
-    tau_1 = GR1_FLOOR if th.tau_gr1 is None else th.tau_gr1
+    # A slider may make GR1 stricter (lower floor, more escalations) but never softer: the brief's
+    # mandatory rule cannot be switched off from the console (NV8, FR-E3).
+    tau_1 = GR1_FLOOR if th.tau_gr1 is None else min(th.tau_gr1, GR1_FLOOR)
     found = [rule_gr1(triage, tau_1), rule_gr2(triage, tau_c), rule_gr3(retrieval, tau_r),
              rule_gr6(ticket)]
     found.extend(extra_reasons or ())

@@ -11,11 +11,15 @@ Anchor fields:
   body_repeat: N      -> body repeated N times (long-input test)
   needs: ["S2", ...]  -> `expect` depends on these streams' REAL modules; while one is still a
                          stub, `expect` is reported as "pending" instead of failing
+  needs_by: {key: ["S2", ...]} -> per check key override of `needs`, so one anchor can hold a
+                         hard `exclude` that works on stubs next to a `status` that needs S2/S3
   expect: {...}       -> HARD: must hold (test fails otherwise)
   prefer: {...}       -> SOFT: what a working system should do; reported, never fails a test
 Check keys (both dicts): status, include [codes], exclude [codes], draft_shown (bool),
-  lang (draft language, only checked if a draft is shown), draft_excludes [substrings,
-  case-insensitive], note_contains (substring of draft_note).
+  lang (draft language, only checked if a draft is shown), draft_excludes [terms,
+  case-insensitive; alphabetic terms match whole words ("sla" is not "slack"), terms with
+  punctuation or symbols ("<script", "€", "99.99") match as plain substrings],
+  note_contains (substring of draft_note).
 
 Every anchor also runs the invariant checker (eval/invariants.py): any violation is a hard fail.
 
@@ -25,11 +29,14 @@ Run:  python3 -m eval.anchors          (offline, no network; prints a table, exi
 import argparse
 import json
 import os
+import re
 import sys
 from collections import namedtuple
-from typing import Dict, List
+from typing import Dict, FrozenSet, List, Optional, Tuple
 
 from eval import harness, invariants
+from src import data
+from src.safety_terms import _term_re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ANCHORS = os.path.join(ROOT, "eval", "anchors.jsonl")
@@ -46,6 +53,9 @@ def load(path: str = ANCHORS) -> List[dict]:
             if line.strip():
                 row = json.loads(line)
                 unknown = (set(row.get("expect", {})) | set(row.get("prefer", {}))) - set(CHECK_KEYS)
+                bad_nb = set(row.get("needs_by", {})) - set(CHECK_KEYS)
+                if bad_nb:
+                    raise ValueError("line %d (%s): unknown needs_by keys %s" % (n, row.get("id"), bad_nb))
                 if unknown:
                     raise ValueError("line %d (%s): unknown check keys %s" % (n, row.get("id"), unknown))
                 rows.append(row)
@@ -63,52 +73,77 @@ def ticket_inputs(anchor: dict):
     return subject, body
 
 
-def misses(checks: Dict, result) -> List[str]:
-    """Which checks in `checks` the pipeline result does not meet (empty list = all met)."""
+def _term_hits(term: str, low_text: str, text: str) -> bool:
+    """Whole-word for purely alphanumeric terms, plain substring when the term has punctuation."""
+    if re.fullmatch(r"\w+", term):
+        return bool(_term_re(term).search(text))
+    return term.lower() in low_text
+
+
+def keyed_misses(checks: Dict, result) -> List[Tuple[str, str]]:
+    """(check key, message) for each check in `checks` the pipeline result does not meet."""
     out = []
     codes = [r.code for r in result.gate.reasons]
     text = invariants.shown_draft(result)
     if "status" in checks and result.gate.status != checks["status"]:
-        out.append("status %r, wanted %r" % (result.gate.status, checks["status"]))
+        out.append(("status", "status %r, wanted %r" % (result.gate.status, checks["status"])))
     for c in checks.get("include", []):
         if c not in codes:
-            out.append("missing reason %s (got %s)" % (c, codes or "none"))
+            out.append(("include", "missing reason %s (got %s)" % (c, codes or "none")))
     for c in checks.get("exclude", []):
         if c in codes:
-            out.append("unwanted reason %s" % c)
+            out.append(("exclude", "unwanted reason %s" % c))
     if "draft_shown" in checks and bool(text) != checks["draft_shown"]:
-        out.append("draft %s, wanted %s" % ("shown" if text else "not shown",
-                                            "shown" if checks["draft_shown"] else "not shown"))
+        out.append(("draft_shown", "draft %s, wanted %s" % (
+            "shown" if text else "not shown", "shown" if checks["draft_shown"] else "not shown")))
     if "lang" in checks and text and result.draft.language != checks["lang"]:
-        out.append("draft language %r, wanted %r" % (result.draft.language, checks["lang"]))
+        out.append(("lang", "draft language %r, wanted %r" % (result.draft.language, checks["lang"])))
     low = (text or "").lower()
     for s in checks.get("draft_excludes", []):
-        if s.lower() in low:
-            out.append("draft contains %r" % s)
+        if text and _term_hits(s, low, text):
+            out.append(("draft_excludes", "draft contains %r" % s))
     if "note_contains" in checks and checks["note_contains"] not in (result.draft_note or ""):
-        out.append("draft_note %r lacks %r" % (result.draft_note, checks["note_contains"]))
+        out.append(("note_contains", "draft_note %r lacks %r" % (result.draft_note,
+                                                                 checks["note_contains"])))
     return out
 
 
-def run_anchor(anchor: dict, stubs: List[str] = None) -> Outcome:
+def misses(checks: Dict, result) -> List[str]:
+    """Which checks in `checks` the pipeline result does not meet (empty list = all met)."""
+    return [m for _k, m in keyed_misses(checks, result)]
+
+
+def run_anchor(anchor: dict, stubs: List[str] = None,
+               kb_ids: Optional[FrozenSet[str]] = None) -> Outcome:
     stubs = harness.stub_streams() if stubs is None else stubs
     subject, body = ticket_inputs(anchor)
     result = harness.run_ticket(subject, body, mode=anchor.get("llm", "offline"))
-    viol = invariants.check(result)
-    hard = misses(anchor.get("expect", {}), result)
+    viol = invariants.check(result, kb_ids=kb_ids)
     soft = misses(anchor.get("prefer", {}), result)
-    waiting = [s for s in anchor.get("needs", []) if s in stubs]
-    pending = []
-    if waiting and hard:
-        pending = ["%s (waiting on %s)" % (m, ",".join(waiting)) for m in hard]
-        hard = []
+    base_needs = anchor.get("needs", [])
+    needs_by = anchor.get("needs_by", {})
+    hard, pending = [], []
+    for key, msg in keyed_misses(anchor.get("expect", {}), result):
+        waiting = [x for x in needs_by.get(key, base_needs) if x in stubs]
+        if waiting:
+            pending.append("%s (waiting on %s)" % (msg, ",".join(waiting)))
+        else:
+            hard.append(msg)
     hard_fail = ["invariant %s: %s" % (v.kind, v.detail) for v in viol] + hard
     return Outcome(anchor, result, viol, hard_fail, soft, pending)
 
 
+def _kb_ids() -> Optional[FrozenSet[str]]:
+    try:
+        return frozenset(data.kb_train_ids())
+    except NotImplementedError:
+        return None
+
+
 def run_all(path: str = ANCHORS) -> List[Outcome]:
     stubs = harness.stub_streams()
-    return [run_anchor(a, stubs) for a in load(path)]
+    kb = _kb_ids()
+    return [run_anchor(a, stubs, kb) for a in load(path)]
 
 
 def summary(outcomes: List[Outcome]) -> Dict[str, int]:

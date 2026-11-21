@@ -23,7 +23,7 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 | generator | generator, draft, LLM, citation, validator, GR4, GR8, injection | systems/generator.md | 2026-11-21 | S4 |
 | pipeline | pipeline, run, orchestrator, console, timings, GR7 | systems/pipeline.md | 2026-11-21 | S5 |
 | interfaces | interfaces, contract, handoff, types, Ticket, Reason, GateDecision | systems/interfaces.md | 2026-11-21 | all streams |
-| eval | eval, evaluation, anchors, golden, invariants, holdout, metrics, recall, flag rate, report | systems/eval.md | 2026-11-21 | S6 (Lotto) |
+| eval | eval, evaluation, anchors, golden, invariants, holdout, metrics, recall, flag rate, report, bars, adversarial, commitment | systems/eval.md | 2026-11-21 | S6 (Lotto) |
 
 ## Groups (optional)
 

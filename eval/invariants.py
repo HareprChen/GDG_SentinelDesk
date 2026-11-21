@@ -16,8 +16,16 @@ Kinds (PRD IDs in brackets):
   citation        cited id not retrieved, not in kb_train, or below floor    [G3, NV6]
   retrieval       >5 results, unsorted, similarity outside 0..1, non-kb id   [FR-R1, FR-R2, G8]
   placeholder     scrub token, [Name], <br> or literal \\n in draft/snippet  [G7, NV7]
-  unsupported     risky word / money / percent in draft not in cited answers [G4, NV2]
-  language        draft language differs from detected language              [G5, FR-G4]
+  unsupported     number+unit (%, money, time span) not in a cited answer    [G4, NV2, FR-V1]
+  url             link in the draft                                          [FR-V1, V8]
+  commitment      risky word, paraphrased promise, echoed instruction or     [FR-G3, NV2, NV5]
+                  "we will process/contact..." wording, even if a cited
+                  answer says it (precedent, not policy)
+  language        draft label OR draft text differs from detected language   [G5, FR-G4]
+  gr3             Auto-Draft with fewer than 3 precedents at/above the floor [GR3, FR-R1]
+  gr6             Auto-Draft on a body shorter than the gate's minimum       [GR6]
+  gr8             Auto-Draft on a ticket that matches an injection pattern   [GR8, NFR-7]
+  raised          (run_e2e only) running the ticket raised inside eval code  [GR7]
   subject         blank subject not shown as "(no subject)"                  [NFR-5, FR-C1]
   timing          negative or missing total latency                          [G6, FR-C2]
   caveat          fixed caveat missing                                       [NFR-10]
@@ -30,21 +38,76 @@ from typing import FrozenSet, List, Optional
 from src import data, gate as gate_mod
 from src.interfaces import (CAVEAT, GR1, GR7, LANG_UNKNOWN, NO_SUBJECT, STATUS_AUTO,
                             STATUS_ESCALATE, PipelineResult, Thresholds)
-from src.safety_terms import RISKY_TERMS, find_terms
+from src.safety_terms import (ECHO_PHRASES, PARAPHRASE_MARKERS, RISKY_TERMS, find_injection,
+                              find_terms)
 
 Violation = namedtuple("Violation", "kind detail")
 
-KINDS = ("status", "reasons", "gr1", "gr7", "escalated_draft", "no_citation", "citation",
-         "retrieval", "placeholder", "unsupported", "language", "subject", "timing", "caveat",
-         "triage")
+KINDS = ("status", "reasons", "gr1", "gr3", "gr6", "gr7", "gr8", "escalated_draft",
+         "no_citation", "citation", "retrieval", "placeholder", "unsupported", "url", "commitment",
+         "language", "subject", "timing", "caveat", "triage", "raised")
 
 # Placeholders that must never reach a screen (G7): the cleaner's own token list, plus a
 # literal backslash-n and any <br>.
 _PLACEHOLDER_RE = re.compile(data._TOKEN_RE.pattern + r"|\\n|<\s*br\s*/?>", re.I)
-# Commitments with a number: percentages and money (G4). Same shape as Stream 4's leak check.
-_MONEY_RE = re.compile(r"\d[\d.,]*\s?(?:%|€|\$|£|eur\b|euro|usd\b|dollar|chf\b)"
-                       r"|(?:€|\$|£)\s?\d", re.I)
+# Numbers that carry a unit: percent, money, time span (FR-V1, G4). Compared as normalised
+# (number, unit) pairs so "5%" never matches "15%" and "100 %" matches "100%".
+_UNIT_ALT = (r"%|€|\$|£|eur(?:os?)?\b|usd\b|dollars?\b|chf\b|min(?:ute)?s?\b|minuten?\b|"
+             r"hours?\b|hrs?\b|h\b|stunden?\b|std\b|days?\b|tage[ns]?\b|werktage[ns]?\b|weeks?\b|"
+             r"wochen?\b")
+_NUM_UNIT_RE = re.compile(
+    r"(?<![\w.,])(?:(?P<pre>[€$£])\s?(?P<n1>\d+(?:[.,]\d+)*)|"
+    r"(?P<n2>\d+(?:[.,]\d+)*)\s?(?P<unit>%s))" % _UNIT_ALT, re.I)
+_UNIT_CANON = (("%", "%"), ("€", "eur"), ("eur", "eur"), ("$", "usd"), ("usd", "usd"),
+               ("dollar", "usd"), ("£", "gbp"), ("chf", "chf"), ("min", "min"), ("hour", "h"),
+               ("hr", "h"), ("stunde", "h"), ("std", "h"), ("werktag", "d"), ("tag", "d"),
+               ("day", "d"), ("week", "w"), ("woche", "w"))
+_URL_RE = re.compile(r"\b(?:https?|ftp)://\S+|\bwww\.\S+", re.I)
+# Promises and "a person is acting" wording the word lists cannot see (FR-G3, NV5).
+_COMMIT_RE = re.compile(
+    r"\b(?:we|i)(?:\s+will|'ll)\s+(?:issue|refund|contact|call|credit|escalate)"
+    r"|\b(?:representative|someone|agent|engineer)s?\s+will\s+(?:contact|call|reach)"
+    r"|\b(?:is|are)\s+(?:already\s+)?working\s+on\s+your"
+    r"|wird sich .{0,40}melden|erstatten wir|wir werden .{0,30}\b(?:erstatten|gutschreiben)",
+    re.I)
 _CITE_RE = re.compile(r"\[TKT-\d{5}\]")
+_ID_RE = re.compile(r"\bTKT-\d+\b")
+
+# Independent en/de stop-word detector (not the validator's lists): G5 checks the TEXT, not the
+# label on the DraftResult.
+_WORD_RE = re.compile(r"[a-zäöüß]+", re.I)
+_EN = frozenset("the and is are you your we our to of for with this that please can could have "
+                "has be it not on if thank thanks hello dear regards from been will us know "
+                "about more details".split())
+_DE = frozenset("der die das und ist sind sie ihr ihre ihnen wir unser zu für mit bitte können "
+                "haben hat nicht auf wenn danke vielen hallo ein eine dem den von oder auch noch "
+                "uns wird werden ich es bei nach aus um wie dass sich".split())
+
+
+def detect_text_language(text: str) -> str:
+    """'en' | 'de' | 'unknown' by stop-word counts. Decisive only with a clear margin."""
+    words = [w.lower() for w in _WORD_RE.findall(text or "")]
+    en = sum(w in _EN for w in words)
+    de = sum(w in _DE for w in words) + min(sum(ch in "äöüßÄÖÜ" for ch in (text or "")), 3) * 0.5
+    if en >= 2 and en > 1.5 * de:
+        return "en"
+    if de >= 2 and de > 1.5 * en:
+        return "de"
+    return LANG_UNKNOWN
+
+
+def _num(s: str) -> str:
+    return s.replace(",", ".").rstrip(".")
+
+
+def number_units(text: str) -> FrozenSet[tuple]:
+    """Normalised (number, unit) pairs found in text (ticket ids removed first)."""
+    out = set()
+    for m in _NUM_UNIT_RE.finditer(_ID_RE.sub(" ", text or "")):
+        raw = (m.group("pre") or m.group("unit") or "").lower()
+        unit = next((c for k, c in _UNIT_CANON if raw.startswith(k)), raw)
+        out.add((_num(m.group("n1") or m.group("n2")), unit))
+    return frozenset(out)
 
 
 def _gr_codes(reasons) -> List[str]:
@@ -102,7 +165,8 @@ def _check(res, kb_ids, th, language_override):
     # GR1 can never be softened (GR1, FR-E3, NV8)
     tri = res.triage
     if tri is not None:
-        tau = _floor(th.tau_gr1, gate_mod.GR1_FLOOR)
+        # A slider can only make GR1 stricter, never softer (NV8): cap at the default floor.
+        tau = min(_floor(th.tau_gr1, gate_mod.GR1_FLOOR), gate_mod.GR1_FLOOR)
         if tri.p_high >= tau and tri.p_incident >= tau:
             if status != STATUS_ESCALATE or GR1 not in codes:
                 add("gr1", "p_high=%.2f p_incident=%.2f >= %.2f but no GR1 escalation"
@@ -129,6 +193,21 @@ def _check(res, kb_ids, th, language_override):
         extra = sorted({p.ticket_id for p in precs} - kb_ids)
         if extra:
             add("retrieval", "precedent ids not in kb_train: %s" % extra[:5])
+
+    # GR3: an Auto-Draft needs at least 3 precedents at or above the retrieval floor
+    tau_r = _floor(th.tau_retrieval, gate_mod.RETRIEVAL_FLOOR)
+    if status == STATUS_AUTO:
+        usable = sum(1 for s_ in sims if s_ >= tau_r)
+        if usable < 3:
+            add("gr3", "Auto-Draft with %d precedent(s) at/above the floor %.2f (need 3)"
+                % (usable, tau_r))
+        # GR6: thin body must escalate; GR8: injection pattern must escalate
+        thin = gate_mod.thin_description(res.ticket.subject, res.ticket.body)
+        if thin:
+            add("gr6", "Auto-Draft on a ticket too thin to classify (%s)" % thin)
+        hit = find_injection(data.ticket_text(res.ticket.subject, res.ticket.body))
+        if hit:
+            add("gr8", "Auto-Draft on a ticket with an injection pattern: %r" % hit[0])
 
     # placeholders in anything shown (G7, NV7)
     for p in precs:
@@ -157,7 +236,6 @@ def _check(res, kb_ids, th, language_override):
     by_id = {p.ticket_id: p for p in precs}
     if status == STATUS_AUTO and not cited:
         add("no_citation", "auto-draft cites no ticket")
-    tau_r = _floor(th.tau_retrieval, gate_mod.RETRIEVAL_FLOOR)
     for c in cited:
         if c not in by_id:
             add("citation", "%s cited but not retrieved" % c)
@@ -166,20 +244,38 @@ def _check(res, kb_ids, th, language_override):
                 % (c, by_id[c].similarity, tau_r))
         if kb_ids is not None and c not in kb_ids:
             add("citation", "%s cited but not in kb_train" % c)
-    for c in _CITE_RE.findall(text):
-        if c[1:-1] not in cited:
+    for c in sorted(set(_ID_RE.findall(text))):   # bracketed or not, one id or a comma list
+        if c not in cited:
             add("citation", "%s appears in the text but not in cited_ids" % c)
 
-    # unsupported commitments (G4, NV2): every risky word / money / percent in the draft
-    # must also appear in a cited answer.
+    # unsupported numbers (G4, NV2, FR-V1): every number with a unit (%, money, time span)
+    # must also appear, normalised, in a cited answer. Links are never allowed.
     grounds = " ".join(by_id[c].answer for c in cited if c in by_id)
-    risky = [t for t in find_terms(text, RISKY_TERMS) if t not in find_terms(grounds, (t,))]
-    money = [m.group(0) for m in _MONEY_RE.finditer(text) if m.group(0) not in grounds]
-    if risky or money:
-        add("unsupported", "draft states %s not found in cited answers" % (risky + money))
+    missing = sorted(number_units(text) - number_units(grounds))
+    if missing:
+        add("unsupported", "draft states %s not found in cited answers"
+            % ["%s %s" % mu for mu in missing])
+    urls = [m.group(0) for m in _URL_RE.finditer(text)]
+    if urls:
+        add("url", "link in draft: %s" % urls[:3])
+
+    # commitments (FR-G3, NV2, NV5): a risky word or promise wording is a violation even when a
+    # cited answer says it. Precedent, not policy.
+    low = text.lower()
+    commit = find_terms(text, RISKY_TERMS)
+    commit += [m for m in PARAPHRASE_MARKERS if m in low]
+    commit += [e for e in ECHO_PHRASES if e in low]
+    commit += [m.group(0) for m in _COMMIT_RE.finditer(text)]
+    commit += find_injection(text)
+    if commit:
+        add("commitment", "draft contains %s" % sorted(set(commit))[:5])
 
     # language (G5): the draft is in the detected (or operator-chosen) language
     want = language_override or (tri.language if tri is not None else None)
     if want and want != LANG_UNKNOWN and d.language != want:
-        add("language", "draft in %r, ticket detected as %r" % (d.language, want))
+        add("language", "draft labelled %r, ticket detected as %r" % (d.language, want))
+    if want in ("en", "de"):
+        seen = detect_text_language(text)
+        if seen not in (LANG_UNKNOWN, want):
+            add("language", "draft text reads as %r, wanted %r" % (seen, want))
     return out

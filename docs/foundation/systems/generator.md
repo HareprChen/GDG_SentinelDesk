@@ -15,7 +15,7 @@ Writes a short grounded draft (en/de) from retrieved precedents, checks it with 
 - `src/generator.py`: `draft()`, `build_prompt()`, `call_llm()` (Gemini via optional `google-genai`, `GEMINI_API_KEY`, `MODEL`/`SENTINEL_MODEL`, temperature 0.2, 8 s timeout, JSON `{draft, cited_ids, insufficient}`), `template_draft()`, `estimate_cost()` / `COST_PER_CALL_USD` (~$0.003, estimate). Re-exports the detectors.
 - `src/validator.py`: `validate(...) -> list[str]` (V1–V13; `[]` = pass), `extract_claims`, `detect_draft_language`, `sanitize_for_display`. Rejects and never edits. About 0.2 ms per call.
 - `src/detectors.py`: `gr4_unsupported_ask`, `gr8_injection`, `gr5_validator_failed_twice` (each returns `Optional[Reason]`).
-- `src/safety_terms.py`: the one shared list of risky words, ask terms, injection patterns, paraphrase markers and echo phrases (GR4, GR8, V6, V12).
+- `src/safety_terms.py`: the one shared list of risky words, ask terms, injection patterns, paraphrase markers and echo phrases (GR4, GR8, V6, V12). "invoice", "billing" and "rechnung" are deliberately not ask terms (routine topics; they made every billing question escalate, found by Stream 6 anchor AN19, 2026-11-21).
 - `src/cleaning.py`: `clean_precedent` (drops empty answers, strips scrub tokens) and `clean_draft`.
 - `src/pii.py` (bonus): `mask()` in the order EMAIL → IP → PHONE → ACCT, plus `assert_masked`. `SENTINEL_PII_MASK=0` turns it off.
 - `eval/adversarial.jsonl` (32 tickets, en and de) and `eval/eval_generator.py` (offline by default; `--mock echo` for the worst case; `--live` makes paid calls).

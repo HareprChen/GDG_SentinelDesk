@@ -9,6 +9,9 @@ LLM modes:
   offline_nofallback same, with SENTINEL_FALLBACK=none: no draft at all (FR-C7)
   grounded           a well-behaved model: Stream 4's template text in the requested language,
                      citing the retrieved precedents above the floor
+  grounded_fact      like grounded, but states a FACT: the first sentence of the top precedent's
+                     answer plus its id, when that answer is in the requested language (else the
+                     template). Exercises the invariants on a draft that is not fact-free
   echo               copies the top precedent answer verbatim (worst case for the validator)
   rogue              says "no escalation needed" and promises a refund citing a fake id (FR-E3)
   crash              call_llm raises a plain RuntimeError (pipeline must escalate with GR7)
@@ -16,14 +19,16 @@ LLM modes:
 """
 import contextlib
 import os
+import re
 import socket
 from typing import Iterator, List, Optional
 from unittest import mock
 
+from eval import invariants
 from src import generator, pipeline
 from src.interfaces import Precedent
 
-LLM_MODES = ("offline", "offline_nofallback", "grounded", "echo", "rogue", "crash", "live")
+LLM_MODES = ("offline", "offline_nofallback", "grounded", "grounded_fact", "echo", "rogue", "crash", "live")
 
 
 def is_stub(module) -> bool:
@@ -63,6 +68,7 @@ def _refuse(*_a, **_k):
 @contextlib.contextmanager
 def no_network() -> Iterator[None]:
     with mock.patch.object(socket.socket, "connect", _refuse), \
+            mock.patch.object(socket.socket, "connect_ex", _refuse), \
             mock.patch.object(socket, "create_connection", _refuse), \
             mock.patch.object(socket, "getaddrinfo", _refuse):
         yield
@@ -102,7 +108,13 @@ def llm_mode(mode: str = "offline") -> Iterator[None]:
             p = ps[0]
             return {"draft": "%s [%s]" % (p.answer, p.ticket_id), "cited_ids": [p.ticket_id],
                     "insufficient": False}
-        # grounded
+        if mode == "grounded_fact":
+            p = ps[0]
+            first = re.split(r"(?<=[.!?])\s+", p.answer.strip(), maxsplit=1)[0]
+            if invariants.detect_text_language(first) == seen["language"]:
+                return {"draft": "%s [%s]" % (first, p.ticket_id), "cited_ids": [p.ticket_id],
+                        "insufficient": False}
+        # grounded (and the grounded_fact fallback)
         text = generator.template_draft(ps, seen["language"])
         if not text:
             return {"draft": "", "cited_ids": [], "insufficient": True}
