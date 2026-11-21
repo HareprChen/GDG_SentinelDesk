@@ -1,6 +1,6 @@
 ---
 product: SentinelDesk
-owner: <human who signs gates>
+owner: Lotto
 current-stage: 1
 updated: 2026-11-21
 ---
@@ -16,24 +16,24 @@ status: open
 
 | Unit | Mode | Status | Checks | Produced-by | Evidence | Attested-by | Date |
 |---|---|---|---|---|---|---|---|
-| cp-1-set-up-the-project | ai-leads | todo | M:- A:- H:- | | | | |
-| cp-1-identify-target-users | human-leads | todo | M:- A:- H:- | | | | |
-| cp-1-user-interviews | human-only | todo | M:- A:- H:- | | | | |
-| cp-1-observation-and-contextual-inquiry | human-only | todo | M:- A:- H:- | | | | |
-| cp-1-problem-definition | human-ai-collaborate | todo | M:- A:- H:- | | | | |
-| cp-1-assumption-mapping | human-ai-collaborate | todo | M:- A:- H:- | | | | |
-| cp-1-research-synthesis | human-ai-collaborate | todo | M:- A:- H:- | | | | |
-| cp-1-draft-the-product-north-star | human-leads | todo | M:- A:- H:- | | | | |
-| cp-1-personas | human-ai-collaborate | todo | M:- A:- H:- | | | | |
-| cp-1-context | human-leads | todo | M:- A:- H:- | | | | |
-| cp-1-jobs-to-be-done | human-ai-collaborate | todo | M:- A:- H:- | | | | |
-| cp-1-object-mapping | human-ai-collaborate | todo | M:- A:- H:- | | | | |
-| cp-1-user-flow-design | human-ai-collaborate | todo | M:- A:- H:- | | | | |
-| cp-1-information-architecture | human-ai-collaborate | todo | M:- A:- H:- | | | | |
-| cp-1-system-design | human-leads | todo | M:- A:- H:- | | | | |
-| cp-1-ai-architecture | human-ai-collaborate | todo | M:- A:- H:- | | | | |
-| cp-1-technology-selection | human-leads | todo | M:- A:- H:- | | | | |
-| cp-1-intelligence-mapping | human-ai-collaborate | todo | M:- A:- H:- | | | | |
+| cp-1-set-up-the-project | ai-leads | awaiting-human | M:pass A:pass H:pending | groundskeeper-worker | docs/discovery/project-setup.md (verifier re-ran refused-push test: PASS) | Lotto — hook binding ("yes - hook binding", 2026-11-21); teammate-opened-it: pending | 2026-11-21 |
+| cp-1-identify-target-users | human-leads | awaiting-human | M:fail A:pass H:pending | questioner-worker | docs/discovery/target-users.md (check script false-passes; no segment names a real person) | | 2026-11-21 |
+| cp-1-user-interviews | human-only | skipped | M:- A:- H:- | | reason: "hackathon, no access to users" (owner's evidence decision, see docs/decisions.md) | | 2026-11-21 |
+| cp-1-observation-and-contextual-inquiry | human-only | awaiting-human | M:fail A:fail H:pending | witness-worker | docs/discovery/research/dataset/ (verifier: blocked until owner notes and target-users.md exist) | | 2026-11-21 |
+| cp-1-problem-definition | human-ai-collaborate | awaiting-human | M:pass A:fail H:pending | questioner-worker | docs/discovery/problem-definition.md (statement not chosen; candidates for team) | | 2026-11-21 |
+| cp-1-assumption-mapping | human-ai-collaborate | awaiting-human | M:fail A:pass H:pending | questioner-worker | docs/discovery/assumptions.md (false-pass: no team picks) | | 2026-11-21 |
+| cp-1-research-synthesis | human-ai-collaborate | awaiting-human | M:fail A:pass H:pending | witness-worker | docs/discovery/research/synthesis.md (verifier: M false-pass — "people" are files, surprise is worker's pick) | | 2026-11-21 |
+| cp-1-draft-the-product-north-star | human-leads | awaiting-human | M:pass A:pass H:pending | architect-worker | NORTH_STAR.md (lint 0/0; status draft; who is four-group category — linter gap; thesis AI-proposed) | | 2026-11-21 |
+| cp-1-personas | human-ai-collaborate | todo | M:- A:- H:- | | not run — owner chose PRD-focused subset (decisions.md) | | 2026-11-21 |
+| cp-1-context | human-leads | todo | M:- A:- H:- | | not run — owner chose PRD-focused subset (decisions.md) | | 2026-11-21 |
+| cp-1-jobs-to-be-done | human-ai-collaborate | awaiting-human | M:fail A:pass H:pending | questioner-worker | docs/discovery/jobs.md (false-pass: groups not people; [REVIEW NEEDED] on J8) | | 2026-11-21 |
+| cp-1-object-mapping | human-ai-collaborate | todo | M:- A:- H:- | | not run — owner chose PRD-focused subset (decisions.md) | | 2026-11-21 |
+| cp-1-user-flow-design | human-ai-collaborate | todo | M:- A:- H:- | | not run — owner chose PRD-focused subset (decisions.md) | | 2026-11-21 |
+| cp-1-information-architecture | human-ai-collaborate | todo | M:- A:- H:- | | not run — owner chose PRD-focused subset (decisions.md) | | 2026-11-21 |
+| cp-1-system-design | human-leads | todo | M:- A:- H:- | | not run — owner chose PRD-focused subset (decisions.md) | | 2026-11-21 |
+| cp-1-ai-architecture | human-ai-collaborate | awaiting-human | M:pass A:pass H:pending | medium-worker | docs/build/ai-architecture.md | | 2026-11-21 |
+| cp-1-technology-selection | human-leads | todo | M:- A:- H:- | | not run — owner chose PRD-focused subset (decisions.md) | | 2026-11-21 |
+| cp-1-intelligence-mapping | human-ai-collaborate | awaiting-human | M:pass A:pass H:pending | medium-worker | docs/discovery/intelligence-map.md | | 2026-11-21 |
 
 ## Stage 2 — Validation
 status: open
@@ -181,3 +181,4 @@ A row stays until the human says the flag is resolved. The Scribe then removes i
 
 | File | Flag raised by | Date |
 |---|---|---|
+| docs/discovery/jobs.md | verifier: J8 in scope but intelligence-map step 19 is "not here" | 2026-11-21 |
