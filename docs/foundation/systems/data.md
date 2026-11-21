@@ -30,7 +30,7 @@ Cleans raw ticket text and joins subject and body the one agreed way. Owns the k
 - Leakage rule: `load_split()` never parses holdout answer/type/queue/priority columns. `load_holdout_labels()` is called only by evaluation scoring, after predictions exist (NV1, FR-R2).
 - Subject can be None, empty or whitespace; always go through `ticket_text`, never concatenate by hand.
 - The dataset `language` column is never used anywhere.
-- Source is one file: `aa_dataset-tickets-multi-lang-5-2-50-version.csv` (28,587 rows, sha256 `f187c090…`, `split.HF_FILE`). `load_raw()` downloads only that file; never `load_dataset(HF_DATASET)`, whose train split joins all three repo CSVs (61,765 rows, incl. a German file with no answer/type, 5 priorities, 42 queues, and a 20k file repeating 8,395 bodies). `validate_raw()` rejects a cached mix; delete `data/raw/tickets.csv` and `data/processed/` and rerun.
+- Independent follow-up: the available local dataset/split contains 61,765 rows while discovery analysis describes 28,587; reconcile source and row order separately before comparing metrics or ids with the brief.
 
 ## Review flags
 
