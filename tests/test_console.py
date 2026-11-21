@@ -3,7 +3,9 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
+from src import classifier
 from src.console import (cited_draft_markdown, display_subject, load_holdout_escalation_summary,
                          session_escalation_summary, session_outage_groups, threshold_preview,
                          ticket_summary)
@@ -82,7 +84,12 @@ class TestConsole(unittest.TestCase):
             "type": "Request", "queue": "IT Support", "priority": "low"})
 
     def test_threshold_preview_changes_badge_without_changing_metrics(self):
-        result = run("Login", "I cannot log in to the customer portal")
+        # Pin the stub triage: this test needs a ticket that starts as Auto-Draft Ready so the
+        # preview can flip it. A real trained model on disk may already escalate it (GR1/GR2).
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(classifier, "MODEL_PATH", Path(directory) / "none.joblib"):
+            result = run("Login", "I cannot log in to the customer portal")
+        self.assertEqual(result.gate.status, "Auto-Draft Ready")
         original_gate = result.gate
         original_metrics = session_escalation_summary([result])
 

@@ -51,8 +51,7 @@ python -m pip install -r requirements.txt
    python -m pytest -q
    ```
 
-   Known issue: 7 tests still assume the untrained stub classifier and fail once
-   `artifacts/triage_model.joblib` exists. Run them before step 2, or move the model aside.
+   They pass with or without `artifacts/triage_model.joblib`.
 
 **Known gap:** the retrieval index (Stream 3) is still a stub on `main`, so precedent ids and
 snippets are placeholders and the console shows a warning until it lands.
