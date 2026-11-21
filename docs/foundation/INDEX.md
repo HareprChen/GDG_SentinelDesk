@@ -22,6 +22,7 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 | gate | gate, finalize, escalate, auto-draft, GR1, GR2, GR5, GR6, threshold, thin, empty subject | systems/gate.md | 2026-11-21 | S2 |
 | generator | generator, draft, LLM, citation, validator, GR4, GR8, injection | systems/generator.md | 2026-11-21 | S4 |
 | pipeline | pipeline, run, orchestrator, console, timings, GR7 | systems/pipeline.md | 2026-11-21 | S5 |
+| console | console, Streamlit, app, UI, operator, display, ticket_summary, demo | systems/console.md | 2026-11-21 | S5 |
 | interfaces | interfaces, contract, handoff, types, Ticket, Reason, GateDecision | systems/interfaces.md | 2026-11-21 | all streams |
 | eval | eval, evaluation, anchors, golden, invariants, holdout, metrics, recall, flag rate, report, bars, adversarial, commitment | systems/eval.md | 2026-11-21 | S6 (Lotto) |
 
