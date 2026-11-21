@@ -9,10 +9,11 @@ python3 -m unittest tests.test_anchors tests.test_invariants tests.test_run_e2e 
 python3 -m eval.run_e2e predict             # phase 1: holdout inputs only -> artifacts/eval/
 python3 -m eval.run_e2e score               # phase 2: reads labels, writes report.md / report.json
 python3 -m eval.run_e2e predict --limit 100 --llm live --approve-cost   # paid: owner approves first
+python3 -m eval.run_e2e predict --adversarial --llm grounded            # Stream 4's adversarial set (live needs --approve-cost)
 ```
 
-- `anchors.jsonl`: 47 hand-written en/de tickets with expected behaviour (`expect` = hard,
-  `prefer` = soft, `needs` = streams whose real module the hard check waits for).
+- `anchors.jsonl`: 54 hand-written en/de tickets with expected behaviour (`expect` = hard,
+  `prefer` = soft, `needs` = streams whose real module the hard check waits for, `needs_by` = the same per check key).
 - `invariants.py`: rules every output must obey (citations retrieved and in kb_train, no
   placeholder, no unsupported promise, GR1 never softened, draft language, ...).
 - `run_e2e.py`: two-phase holdout run; recall is always printed with the flag rate.
@@ -65,6 +66,14 @@ numbers and prices.
 **Not caught:** person names, postal addresses, IPv6, phone numbers without a separator or
 prefix (e.g. `1234567`), numbers written in words, and anything in images or attachments.
 A 4-part version number such as `1.2.3.4` is masked as an IP.
+- `bars.json` (optional, Q6): the team has not agreed any bars, so none ship. To pre-register
+  them, add `eval/bars.json` BEFORE running `predict`:
+  `{"g2_recall_min": 0.9, "g2_flag_rate_max": 0.5, "agreed_by": "names", "date": "YYYY-MM-DD"}`
+  (numbers are examples, not recommendations). `predict` records its sha256 in the manifest and
+  `score` refuses to run if the file changed since. They judge the whole gate's high-priority
+  Incident recall (min) and total flag rate (max); the report shows each next to its metric with
+  pass/fail. With no file the report says "NO PRE-REGISTERED BARS (Q6): numbers are not judged".
+- A live run switches the template re-run off (it doubles the cost); `--live-template-test` keeps it.
 
 ## Promise judge test set (`judge_cases.jsonl`, issue #44)
 

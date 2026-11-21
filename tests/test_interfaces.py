@@ -141,9 +141,13 @@ class TestGate(unittest.TestCase):
                 t = tri.__class__(**dict(tri.__dict__, p_high=ph, p_incident=pi))
                 d = gate.gate(Ticket(None, BODY), t, ret)
                 self.assertEqual(GR1 in [x.code for x in d.reasons], expect)
+        # A slider can make GR1 stricter, never softer (NV8, FR-E3).
         t = tri.__class__(**dict(tri.__dict__, p_high=0.6, p_incident=0.6))
         d = gate.gate(Ticket(None, BODY), t, ret, thresholds=Thresholds(tau_gr1=0.7))
-        self.assertNotIn(GR1, [x.code for x in d.reasons])
+        self.assertIn(GR1, [x.code for x in d.reasons])
+        t = tri.__class__(**dict(tri.__dict__, p_high=0.4, p_incident=0.4))
+        d = gate.gate(Ticket(None, BODY), t, ret, thresholds=Thresholds(tau_gr1=0.3))
+        self.assertIn(GR1, [x.code for x in d.reasons])
 
     def test_gr3_from_retrieval(self):
         tri = triage.triage(None, BODY)

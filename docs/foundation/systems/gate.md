@@ -16,7 +16,7 @@ Pure functions (stdlib only, no I/O) that decide Auto-Draft Ready or Escalate, w
 - `finalize(decision, draft, retrieval=None, thresholds=None) -> GateDecision`: add-only, fails closed. Adds GR5 on validation_failed, an unknown outcome, outcome ok with `valid` False or no text, no citation, a cited id not in `retrieval`, or a cited id below the retrieval floor; plus any GR-coded draft reason. Never reads the draft text. Stream 4 outcomes (S4-D3): `needs_details` gets the same checks as `ok` except that no citation is allowed; `not_covered` always escalates with GR4 (added here if the generator did not attach a GR reason).
 - `thin_description(subject, body) -> Optional[str]`: #11 helper. Plain words such as "Body is only 2 words, no subject", or None when there is enough text.
 - `rule_gr1 / rule_gr2 / rule_gr3 / rule_gr6`: single rules, exposed for tests and the eval script.
-- Constants, all PLACEHOLDERS: `CONF_FLOOR=0.45` (GR2), `RETRIEVAL_FLOOR=0.35` (GR3), `GR1_FLOOR=0.5` (GR1; `Thresholds.tau_gr1` overrides), `MIN_TEXT_WORDS=5` (GR6).
+- Constants, all PLACEHOLDERS: `CONF_FLOOR=0.45` (GR2), `RETRIEVAL_FLOOR=0.35` (GR3), `GR1_FLOOR=0.5` (GR1; `Thresholds.tau_gr1` overrides but is capped at it: a slider can make GR1 stricter, never softer, NV8), `MIN_TEXT_WORDS=5` (GR6). `MIN_PRECEDENTS=3` (GR3, FR-R1) is the PRD's rule, not a placeholder.
 
 ## Connects to
 
@@ -32,6 +32,7 @@ Pure functions (stdlib only, no I/O) that decide Auto-Draft Ready or Escalate, w
 - Every Escalate has at least one GR-coded reason with a non-empty message; tested over 1,000+ input combinations.
 - GR6 counts words in cleaned subject + body (replaces the stub's `MIN_BODY_CHARS`). A good subject can rescue a one-word body. Scrub tokens (`<name>`, `<br>`) do not count.
 - Thresholds: tune on kb_train cross-validation only (FR-E5). Never on the holdout.
+- GR3 fires when Stream 3 sets `gr3`, or when fewer than `MIN_PRECEDENTS` (3) precedents clear the similarity floor (PRD GR3: "fewer than 3 usable precedents"). Before 2026-11-21 it only checked the top result; found by Stream 6's `gr3` invariant and ported onto the #47 rule engine.
 - Status strings are exactly `Auto-Draft Ready` and `Escalate`.
 
 ## Review flags

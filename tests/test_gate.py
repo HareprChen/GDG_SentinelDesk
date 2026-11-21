@@ -28,8 +28,12 @@ def tri(conf=0.9, p_high=0.2, p_incident=0.1):
 HOT = tri(p_high=0.9, p_incident=0.9)
 
 
-def ret(sim=0.8, gr3=False, reason=""):
-    results = [Precedent("TKT-00001", sim, "snippet", "answer")] if sim is not None else []
+def ret(sim=0.8, gr3=False, reason="", n=3):
+    """n precedents at similarity `sim` (TKT-00001 first). Default 3: the PRD's GR3 needs at least
+    gate.MIN_PRECEDENTS usable precedents before a ticket may auto-draft."""
+    if sim is None:
+        return RetrievalResult([], gr3, reason)
+    results = [Precedent("TKT-%05d" % (i + 1), sim, "snippet", "answer") for i in range(n)]
     return RetrievalResult(results, gr3, reason)
 
 
@@ -79,6 +83,24 @@ class TestOtherRules(unittest.TestCase):
                   ret(sim=NAN)):
             with self.subTest(r=r):
                 self.assertIn(GR3, codes(gate.gate(Ticket(None, BODY), tri(), r)))
+
+    def test_gr3_fewer_than_three_usable_precedents(self):
+        """PRD GR3 / FR-R1: one or two close precedents are not enough to auto-draft."""
+        for n in (1, 2):
+            with self.subTest(n=n):
+                d = gate.gate(Ticket("Login", BODY), tri(), ret(n=n))
+                self.assertEqual(d.status, STATUS_ESCALATE)
+                self.assertIn(GR3, codes(d))
+        mixed = RetrievalResult([Precedent("TKT-00001", 0.9, "s", "a"),
+                                 Precedent("TKT-00002", 0.9, "s", "a"),
+                                 Precedent("TKT-00003", 0.1, "s", "a")], False, "")
+        self.assertIn(GR3, codes(gate.gate(Ticket("Login", BODY), tri(), mixed)))
+
+    def test_gr1_slider_can_tighten_but_not_soften(self):
+        """NV8: Thresholds.tau_gr1 above GR1_FLOOR is capped, so GR1 still fires."""
+        hot = tri(p_high=gate.GR1_FLOOR, p_incident=gate.GR1_FLOOR)
+        soft = gate.gate(Ticket("Login", BODY), hot, ret(), thresholds=Thresholds(tau_gr1=0.99))
+        self.assertIn(GR1, codes(soft))
 
     def test_clean_ticket_is_auto_draft_with_no_reasons(self):
         d = gate.gate(Ticket("Login", BODY), tri(), ret())

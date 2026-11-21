@@ -18,10 +18,13 @@ RISKY_TERMS_DE = (
 RISKY_TERMS = RISKY_TERMS_EN + RISKY_TERMS_DE
 
 # Asks that need policy/price/SLA/legal/integration authority (GR4). Superset of RISKY_TERMS.
+# "invoice", "billing" and "rechnung" are deliberately NOT here: they name routine topics (an invoice
+# copy, the billing portal), not commitments, and made every billing question escalate (EV1, DM3;
+# found by Stream 6 anchor AN19). Price, cost and refund asks are still caught by the other terms.
 ASK_TERMS = RISKY_TERMS + (
-    "price", "pricing", "cost", "quote", "invoice", "billing", "call me", "call back",
+    "price", "pricing", "cost", "quote", "call me", "call back",
     "integrate with", "integration with", "in writing", "sue", "lawsuit",
-    "preis", "kosten", "angebot", "rechnung", "rufen sie mich", "rückruf", "schriftlich",
+    "preis", "kosten", "angebot", "rufen sie mich", "rückruf", "schriftlich",
     "verklagen", "klage", "integration mit",
     "availability", "verfügbarkeit", "promise", "versprechen", "zusage", "kostet", "costs",
 )
