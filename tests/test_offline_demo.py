@@ -66,6 +66,42 @@ class TestOfflineDemo(unittest.TestCase):
                                     for item in app.info))
                 load_raw.assert_not_called()
 
+    def test_sidebar_thresholds_change_preview_badge_not_session_metrics(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        with tempfile.TemporaryDirectory() as directory:
+            missing_model = Path(directory) / "missing-model.joblib"
+            with mock.patch.dict(os.environ, {"SENTINEL_OFFLINE": "1"}), \
+                    mock.patch.object(classifier, "MODEL_PATH", missing_model):
+                app = AppTest.from_file(str(app_path)).run()
+                app.text_area[0].set_value("I cannot log in to the customer portal.")
+                app.button[0].click()
+                app.run()
+                self.assertTrue(any(item.label == "Tickets this session"
+                                    and item.value == "1" for item in app.metric))
+                self.assertTrue(any(item.label == "Escalated" and item.value == "0"
+                                    for item in app.metric))
+
+                confidence_slider = next(
+                    item for item in app.slider if item.label == "Confidence threshold")
+                confidence_slider.set_value(1.0)
+                app.run()
+
+                self.assertTrue(any("Escalate to On-Call Engineer" in item.value
+                                    for item in app.error))
+                self.assertTrue(any(item.label == "Escalated" and item.value == "0"
+                                    for item in app.metric))
+                self.assertTrue(any("preview" in item.value.lower()
+                                    for item in app.caption))
+                confidence_slider.set_value(0.45)
+                similarity_slider = next(
+                    item for item in app.slider if item.label == "Similarity threshold")
+                similarity_slider.set_value(1.0)
+                app.run()
+                self.assertTrue(any("Escalate to On-Call Engineer" in item.value
+                                    for item in app.error))
+                self.assertTrue(any(item.label == "Escalated" and item.value == "0"
+                                    for item in app.metric))
+
     def test_validation_failure_keeps_triage_and_retrieval_visible(self):
         failed = DraftResult(
             None, "en", [], [], False, OUTCOME_VALIDATION_FAILED, 2,
