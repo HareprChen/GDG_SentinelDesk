@@ -76,6 +76,51 @@ class TestRetry(_Base):
         self.assertEqual(r.reasons[0].code, GR5)
         self.assertTrue(r.reasons[0].message.startswith("Draft withheld: V3"))
 
+    # ---- "Needs review": the rejected draft is kept for the console (issue #2) ----------------
+    def test_gr5_keeps_rejected_draft_for_review(self):
+        with mock.patch.object(generator, "call_llm", side_effect=[BAD, BAD]):
+            r = generator.draft(TICKET, PRECS, "en")
+        self.assertIsNone(r.draft)                       # still "no draft shown"
+        self.assertIn("We guarantee a fix", r.rejected_draft)
+        self.assertTrue(r.rejected_errors[0].startswith("V3"))
+
+    def test_rejected_draft_hidden_when_v12_or_v13_failed(self):
+        for code in ("V12: draft echoes instruction text 'refund approved'",
+                     "V13: draft contains PII (phone)"):
+            def fake(draft_text, cited_ids, precedents, language, _c=code, **kw):
+                return [_c]
+            with mock.patch.object(validator, "validate", side_effect=fake), \
+                    mock.patch.object(generator, "call_llm", side_effect=[GOOD, GOOD]):
+                r = generator.draft(TICKET, PRECS, "en")
+            self.assertEqual(r.outcome, OUTCOME_VALIDATION_FAILED, code)
+            self.assertIsNone(r.rejected_draft, code)
+            self.assertEqual(r.rejected_errors, [], code)
+
+    def test_rejected_draft_kept_from_last_validated_attempt(self):
+        bad_json = generator.LLMBadOutput("model output was not valid JSON")
+        with mock.patch.object(generator, "call_llm", side_effect=[BAD, bad_json]):
+            r = generator.draft(TICKET, PRECS, "en")
+        self.assertEqual(r.outcome, OUTCOME_VALIDATION_FAILED)
+        self.assertIn("We guarantee a fix", r.rejected_draft)   # attempt 1's draft, its own errors
+        self.assertTrue(r.rejected_errors[0].startswith("V3"))
+
+    def test_no_rejected_draft_when_nothing_was_drafted(self):
+        bad_json = generator.LLMBadOutput("model output was not valid JSON")
+        with mock.patch.object(generator, "call_llm", side_effect=[bad_json, bad_json]):
+            r = generator.draft(TICKET, PRECS, "en")
+        self.assertIsNone(r.rejected_draft)
+        self.assertIsNone(generator.draft(TICKET, [], "en").rejected_draft)   # no precedents
+        with mock.patch.object(generator, "call_llm", return_value=GOOD):
+            self.assertIsNone(generator.draft(TICKET, PRECS, "en").rejected_draft)  # passed
+
+    def test_rejected_draft_is_not_a_shown_draft_for_stream6(self):
+        from types import SimpleNamespace
+        from eval import invariants
+        with mock.patch.object(generator, "call_llm", side_effect=[BAD, BAD]):
+            r = generator.draft(TICKET, PRECS, "en")
+        self.assertIsNotNone(r.rejected_draft)
+        self.assertIsNone(invariants.shown_draft(SimpleNamespace(draft=r)))
+
     def test_invalid_json_counts_as_failure(self):
         bad_json = generator.LLMBadOutput("model output was not valid JSON")
         with mock.patch.object(generator, "call_llm", side_effect=[bad_json, GOOD]):
