@@ -2,6 +2,65 @@
 
 SentinelDesk is a support-ticket triage, retrieval, and grounded-reply pipeline.
 
+## Quickstart (judges: clone and run)
+
+Needs Python 3.11+ and about 1 GB of disk. Tested from a fresh clone on Linux with Python 3.13.
+
+```bash
+git clone https://github.com/lottooooo/GDG_SentinelDesk.git
+cd GDG_SentinelDesk
+python3 -m venv .venv && . .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+1. **Data split** (downloads one CSV from Hugging Face, about 3 s):
+
+   ```bash
+   python -m src.sentineldesk.split
+   ```
+
+2. **Train the triage model** on `kb_train` only (about 2 minutes on a laptop CPU; writes the
+   git-ignored `artifacts/triage_model.joblib`):
+
+   ```bash
+   python -m src.classifier train
+   ```
+
+3. **Optional: live drafts.** Put `GEMINI_API_KEY=...` in a `.env` file at the repo root (it
+   is never committed). Without a key, every ticket still gets triage, the escalation badge and
+   precedents; the draft is withheld with "No draft available".
+
+4. **Run the console** and paste any ticket:
+
+   ```bash
+   streamlit run app.py
+   ```
+
+5. **Evaluate on the holdout** (two phases, labels are read only in phase 2; about 2 minutes,
+   no network, no API cost). The report lands in `artifacts/eval/report.md`:
+
+   ```bash
+   python -m eval.run_e2e predict
+   python -m eval.run_e2e score
+   ```
+
+6. **Tests** (offline; need pytest and the package installed in editable mode):
+
+   ```bash
+   python -m pip install pytest -e .
+   python -m pytest -q
+   ```
+
+   Known issue: 7 tests still assume the untrained stub classifier and fail once
+   `artifacts/triage_model.joblib` exists. Run them before step 2, or move the model aside.
+
+**Known gap:** the retrieval index (Stream 3) is still a stub on `main`, so precedent ids and
+snippets are placeholders and the console shows a warning until it lands.
+
+The console, the evaluation and the demo rehearsal all call the same
+`src.pipeline.TriagePipeline.run`, so what you test live is what we measured (PRD NFR-14).
+The demo script and rehearsal checklist are in [docs/launch/demo_runbook.md](docs/launch/demo_runbook.md).
+
 ## Dataset
 
 We use one file from [Tobi-Bueck/customer-support-tickets](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets):
@@ -19,7 +78,7 @@ snippet. Its `train` split joins all three CSVs in the repo (61,765 rows, the br
 | `dataset-tickets-german_normalized_50_5_2.csv` | 13,178 | No `answer` or `type` column, priorities include `critical` and `very_low`, and 42 queues instead of 10 |
 
 So our `TKT-xxxxx` ids and metrics are not directly comparable with a team that ran the snippet
-unchanged. `python -m sentineldesk.split` downloads only our file when `data/raw/tickets.csv` is
+unchanged. `python -m src.sentineldesk.split` downloads only our file when `data/raw/tickets.csv` is
 missing, and rejects a cached copy of the 61,765-row mix.
 
 ## Honest-metrics caveat
@@ -28,10 +87,13 @@ Labels are loose (39% are 'high') and the data looks templated. Scores describe 
 
 ## Evaluation
 
-Run the offline adversarial evaluation:
+The holdout evaluation is in the Quickstart (step 5); `eval/README.md` explains every report
+section. Other offline checks:
 
 ```bash
-python3 eval/eval_generator.py
+python3 -m eval.anchors -v          # 54 hand-written en/de golden tickets
+python3 eval/eval_generator.py      # Stream 4's adversarial set
+python3 -m eval.rehearse_demo       # the live-demo tickets, twice (see the demo runbook)
 ```
 
 ## Console
@@ -39,7 +101,7 @@ python3 eval/eval_generator.py
 Install the console dependencies and start the Streamlit demo:
 
 ```bash
-pip install -e ".[console]"
+python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
