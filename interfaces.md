@@ -65,7 +65,7 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 - kb_train rows: `ticket_id, subject, body, answer, type, queue, priority`. Holdout rows handed to inference: `ticket_id, subject, body` ONLY. No answer, type, queue or priority column (NV1). Labels for scoring come from an S1-only function, never from `load_split`.
 - `load_holdout_labels()` is only for the evaluation score phase and reads `ticket_id, type, queue, priority`; it does not read holdout answers.
 - `split_hash()` returns the manifest-verified SHA-256 digest of ordered train and holdout ids; artifacts (index, model) record it. File counts, unique ids, train/holdout disjointness and manifest hash are checked when the split is loaded.
-- **Independent follow-up:** the available local dataset/split contains 61,765 rows, while the discovery analysis describes 28,587. Resolve the authoritative source and order separately before treating those ids or metrics as identical to the brief's dataset.
+- **Source (settled, item 13):** `data/raw/tickets.csv` is `aa_dataset-tickets-multi-lang-5-2-50-version.csv` from the HF repo, 28,587 rows. `split.load_raw()` downloads only that file. Ticket ids therefore differ from a team that ran the brief's `load_dataset()` snippet unchanged (61,765 rows across three CSVs); say so in the README.
 - Split loading uses pandas and the repository's existing split/manifest helpers.
 
 ### Error behaviour
@@ -113,7 +113,7 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 10. **Model-down.** PRD FR-C7: badge and precedents show, no escalation. PLAN: template fallback inside the generator. Here (Stream 4 decision S4-D1): no auto-filled draft; `outcome="model_unavailable"` is not an escalation; the console offers `ask_details_template()` behind a button.
 11. **Escalated tickets get no draft** (PLAN flow; PRD FR-C5 only needs the reason shown). Open: should the console offer a draft anyway?
 12. **PII mask.** PLAN: in the generator, in MVP. PRD: bonus SC7 / Q10. Not an interface; internal to Stream 4.
-13. **Data source.** PLAN loads from Hugging Face in `data.py`; first_prompt reads `data/raw/tickets.csv` (28,587 rows, not ~61.8k). Not an interface; Stream 1 settles.
+13. **Data source.** Settled: the single HF file `aa_dataset-tickets-multi-lang-5-2-50-version.csv` (28,587 rows), not the 61,765-row `load_dataset()` train split. See `split.HF_FILE`.
 14. **Module layout.** PLAN fixes six modules; first_prompt does not. Here: PLAN's layout, as stubs.
 
 ## Replacing a stub
