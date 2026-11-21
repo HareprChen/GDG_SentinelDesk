@@ -195,9 +195,9 @@ Some background. The challenge gave us 28,587 support tickets in English and Ger
 <h2 class="title" style="margin-bottom:40px;">The problem: two ways a helpdesk fails</h2>
 <div style="display:grid; grid-template-columns:1fr 1fr; gap:96px; flex:1;">
 <div class="rise" style="--i:1; display:flex; flex-direction:column; gap:20px;">
-<p class="label">PROBLEM 1 · MISSED OUTAGES</p>
-<h3 class="h3">The emergency waits in line</h3>
-<p class="body">A VPN outage lands in the same inbox as password resets, and is read hours later.</p>
+<p class="label">PROBLEM 1 · SLOW, MANUAL TRIAGE</p>
+<h3 class="h3">Outages look like every other ticket</h3>
+<p class="body">Every ticket is read and sorted by hand. An outage isn’t flagged or routed to on-call until someone opens it, often hours later.</p>
 <div style="display:flex; flex-direction:row; align-items:baseline; gap:24px; margin-top:12px; padding-top:24px; border-top:2px solid #BDB9B0;"><p class="h3" style="font-size:64px; color:#2B44D6; white-space:nowrap;">1 in 6</p><p class="label">TICKETS ARE HIGH-PRIORITY INCIDENTS (4,931 OF 28,587)</p></div>
 <div style="margin-top:auto; background:#E2E7FB; border-left:4px solid #2B44D6; padding:20px 28px; display:flex; flex-direction:column; gap:8px;"><p class="label">GOAL</p><p class="body" style="color:#161B2E;">Catch <b>≥ 95%</b> of them, while sending as few extra tickets to a human as possible.</p></div>
 </div>
@@ -213,7 +213,7 @@ Some background. The challenge gave us 28,587 support tickets in English and Ger
 
 Helpdesks fail in two ways.
 
-Problem one: missed outages. A VPN outage lands in the same inbox as password resets and gets read hours later. In the data we studied, 1 in 6 tickets, 4,931 out of 28,587, is a high-priority incident that has to reach a human. Our goal: catch at least 95% of them, without flooding the on-call engineer with tickets that aren’t urgent.
+Problem one: slow, manual triage. Today a person reads every ticket and decides its type, queue and priority by hand. An outage looks like any other ticket in the inbox, so it isn’t flagged or sent to the on-call engineer until someone happens to open it, often hours later. The problem isn’t that too many tickets reach humans; it’s that the urgent ones reach the right human too late. In the data we studied, 1 in 6 tickets, 4,931 out of 28,587, is a high-priority incident that has to reach a human. Our goal: catch at least 95% of them, without flooding the on-call engineer with tickets that aren’t urgent.
 
 Problem two: made-up promises. AI chatbots sometimes invent a refund or a guarantee. The technical word is “hallucination”. Not one of the 28,587 past answers mentions an SLA, a formal service guarantee, so any SLA promise is invented. Our goal: zero invented promises on 32 trick tickets, and every citation pointing to a real past ticket.</aside>
 </section>
