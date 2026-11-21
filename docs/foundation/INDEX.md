@@ -7,32 +7,41 @@ ripple (which other systems this change could reach) before writing anything.
 Kept short on purpose: one row per system. Detail lives in `systems/<system>.md`.
 Format and rules: the Foundation reference in the Counterpoint plugin (`foundation.md`).
 
-Last reviewed: <YYYY-MM-DD> by <name>
+Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirmation)
+
+> **Everything below reflects STUBS** (proposed interfaces, issue #2). The team has not yet agreed. Owners are streams S1 to S5 from `interfaces.md`; named people are not yet recorded.
 
 ## Systems
 
 | System | Keywords | Doc | Last reviewed | Owner |
 |---|---|---|---|---|
-| <system-name> | <comma, separated, words, a, task, might, use> | systems/<system-name>.md | <YYYY-MM-DD> | <person> |
+| data | data, clean, ticket_text, kb_train, holdout, leakage | systems/data.md | 2026-11-21 | S1 |
+| triage | triage, classify, type, queue, priority, confidence, language | systems/triage.md | 2026-11-21 | S2 |
+| retriever | retrieve, precedent, similarity, index, embedding, GR3 | systems/retriever.md | 2026-11-21 | S3 |
+| gate | gate, finalize, escalate, auto-draft, GR1, GR2, GR5, GR6, threshold | systems/gate.md | 2026-11-21 | S2 |
+| generator | generator, draft, LLM, citation, validator, GR4, GR8, injection | systems/generator.md | 2026-11-21 | S4 |
+| pipeline | pipeline, run, orchestrator, console, timings, GR7 | systems/pipeline.md | 2026-11-21 | S5 |
+| interfaces | interfaces, contract, handoff, types, Ticket, Reason, GateDecision | systems/interfaces.md | 2026-11-21 | all streams |
 
 ## Groups (optional)
 
-Name a tier when several systems should be read as one thing, for example the AI layer.
-
 | Group | Systems | Why they travel together |
 |---|---|---|
-| <group> | <system, system> | <one line> |
+| AI layer | triage, retriever, generator, gate | Their outputs feed the escalate decision and the draft; a change in one shifts the others' inputs. |
 
 ## Cross-system dependencies
 
-Foundational work routes through here before any code is written. One line per link that
-crosses a boundary: what changes at one end, and what that reaches at the other.
-
-- <system A> -> <system B>: <what flows, and what breaks if A changes>
+- data -> triage, retriever, gate, pipeline: `clean` and `ticket_text` output; changing cleaning shifts every model input.
+- data -> retriever: `assert_index_ids_subset` keeps the index kb_train only; break it and holdout leaks.
+- triage -> gate: `TriageResult` (conf_overall, p_high, p_incident); a changed field breaks GR1 and GR2.
+- retriever -> gate: `RetrievalResult.gr3` and top similarity; a changed scale breaks GR3.
+- retriever -> generator: `Precedent` list; citations must come from it (NV6).
+- triage -> generator: language; wrong code gives a draft in the wrong language.
+- generator -> gate: detector `Reason`s as `extra_reasons` (GR4, GR8) and `DraftResult` (outcome, valid, cited_ids) with the retrieval for `finalize` (GR5).
+- gate -> pipeline: `GateDecision`; status strings must stay exact.
+- generator, triage, retriever, gate, data -> pipeline: every signature is called directly; a rename breaks `run` into GR7 escalations.
+- interfaces -> all modules: shared types; change only together with `interfaces.md`.
 
 ## Open flags
 
-Anything carrying a review-needed flag in the Foundation, with the file and the reason. Resolve
-a flag only together with the change that fixes it.
-
-- <none>
+- systems/*.md (all seven): [REVIEW NEEDED] docs reflect STUBS from issue #2; re-check when real modules land and the team agrees.
