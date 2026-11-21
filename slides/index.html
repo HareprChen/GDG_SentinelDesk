@@ -174,7 +174,22 @@ section.accent { background: var(--blue); }
 
 Hi, we’re Harper, Coco, Lotto, Prabesh and Michael, and this is SentinelDesk: a copilot for IT helpdesks that knows when NOT to answer.
 
-TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · problem 0:35 · solution 0:15 · engine 0:40 · demo 2:20 · metrics 0:30 · risks 0:20 · close 0:10. Slides after “Thank you” are a Q&A appendix.</aside>
+TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:20 · problem 0:30 · solution 0:15 · engine 0:35 · demo 2:10 · metrics 0:30 · risks 0:20 · close 0:10. Slides after “Thank you” are a Q&A appendix.</aside>
+</section>
+<section id="facts" class="alt">
+<h2 class="title">Background: what 28,587 past tickets told us</h2>
+<div class="stats">
+<div class="stat first rise" style="--i:1"><p class="figure">17%</p><p class="label">HIGH-PRIORITY OUTAGES</p><p class="body">About 1 in 6 tickets must go straight to a human.</p></div>
+<div class="stat rise" style="--i:2"><p class="figure">39%</p><p class="label">LABELLED “HIGH”</p><p class="body">Almost everything looks urgent, so “high” alone means little.</p></div>
+<div class="stat rise" style="--i:3"><p class="figure">13%</p><p class="label">NO SUBJECT LINE</p><p class="body">Thin, messy tickets are normal, not an edge case.</p></div>
+<div class="stat rise" style="--i:4"><p class="figure">0</p><p class="label">ANSWERS MENTION AN SLA</p><p class="body">Past replies hold almost no policy, so a draft can’t promise one.</p></div>
+</div>
+<p class="label ink" style="margin-top:auto; font-size:24px; letter-spacing:1px; color:#3D4456;">Source: public Customer Support Tickets dataset (Hugging Face), English and German</p>
+<aside>[0:10 – 0:30 · about 20 seconds]
+
+Some background. The challenge gave us 28,587 support tickets in English and German, each with the answer an agent wrote. Four numbers shaped our design.
+
+17%, about 1 in 6, are high-priority incidents that must go to a human. 39% are labelled “high”, so the label alone means little. 13% have no subject line, so thin, messy tickets are normal. And zero past answers mention an SLA, a formal service guarantee, so an AI that promises one made it up.</aside>
 </section>
 <section id="problem">
 <h2 class="title" style="margin-bottom:40px;">The problem: two ways a helpdesk fails</h2>
@@ -194,7 +209,7 @@ TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · problem 0:35 · solution 0:15 �
 <div style="margin-top:auto; background:#E2E7FB; border-left:4px solid #2B44D6; padding:20px 28px; display:flex; flex-direction:column; gap:8px;"><p class="label">GOAL</p><p class="body" style="color:#161B2E;"><b>0</b> invented promises on 32 trick tickets, and <b>100%</b> of citations real.</p></div>
 </div>
 </div>
-<aside>[0:10 – 0:45 · about 30 seconds]
+<aside>[0:30 – 1:00 · about 30 seconds]
 
 Helpdesks fail in two ways.
 
@@ -203,17 +218,18 @@ Problem one: missed outages. A VPN outage lands in the same inbox as password re
 Problem two: made-up promises. AI chatbots sometimes invent a refund or a guarantee. The technical word is “hallucination”. Not one of the 28,587 past answers mentions an SLA, a formal service guarantee, so any SLA promise is invented. Our goal: zero invented promises on 32 trick tickets, and every citation pointing to a real past ticket.</aside>
 </section>
 <section id="thesis" class="statement">
-<p class="label rise" style="--i:0; margin-bottom:40px;">OUR SOLUTION</p>
-<p class="big rise" style="--i:1; font-size:96px; width:1664px;">Triage accurately. Escalate to the right person. Ask when it’s unclear.</p>
+<p class="label rise" style="--i:0; margin-bottom:24px;">OUR SOLUTION</p>
+<p class="sub rise" style="--i:1; margin:0 0 36px 0; width:1664px; color:#161B2E;">Draft only what the history can back up. Hand the rest to a person.</p>
+<p class="big rise" style="--i:2; font-size:96px; width:1664px;">Triage accurately. Escalate to the right person. Ask when it’s unclear.</p>
 <div class="cols" style="margin-top:72px;">
 <div class="col rise" style="--i:2"><p class="num">01</p><p class="body">Type, queue and priority for every ticket, with how sure it is.</p></div>
 <div class="col rise" style="--i:3"><p class="num">02</p><p class="body">Outages go straight to on-call, with the reason on the badge.</p></div>
 <div class="col rise" style="--i:4"><p class="num">03</p><p class="body">Vague or risky asks get a request for details, not a guess.</p></div>
 <div class="col rise" style="--i:5"><p class="num">04</p><p class="body">Drafts only from past tickets it can cite. Knowing when not to answer.</p></div>
 </div>
-<aside>[0:45 – 1:00 · about 15 seconds]
+<aside>[1:00 – 1:15 · about 15 seconds]
 
-Our solution, SentinelDesk, does three jobs.
+Our solution, SentinelDesk, starts from one rule: draft only what the history can back up, and hand the rest to a person. In practice it does three jobs.
 
 It triages every ticket accurately: type, queue and priority, plus how sure it is.
 
@@ -242,7 +258,7 @@ When it does draft a reply, it only uses past tickets it can cite. An AI copilot
 <p class="tag" style="left:456px; top:566px; width:284px;">GROUNDED DRAFT</p>
 </div>
 </div>
-<aside>[1:00 – 1:40 · about 40 seconds]
+<aside>[1:15 – 1:50 · about 35 seconds]
 
 Here’s the engine, five steps per ticket.
 
@@ -262,7 +278,7 @@ Let me show you.</aside>
 <p class="label rise" style="--i:0; margin-bottom:40px;">LIVE DEMO</p>
 <p class="big rise" style="--i:1">Let’s paste in some tickets.</p>
 <p class="sub rise" style="--i:3">Watch the badge, the reason, and where each sentence of the draft comes from.</p>
-<aside>[1:40 – 4:00 · about 2 min 20 s] Switch to the console now. Have each ticket ready to paste.
+<aside>[1:50 – 4:00 · about 2 min 10 s] Switch to the console now. Have each ticket ready to paste.
 
 SCENARIO 1 · OUTAGE, GERMAN (≈45 s)
 Subject: Totalausfall Mailserver
@@ -270,7 +286,7 @@ Body: Seit heute Morgen ist unser gesamter Mailserver nicht erreichbar, kein Mit
 Expect: red “Escalate” badge, reason = outage rule (high priority + incident). No draft.
 Say: “A German mail-server outage. It goes straight to the on-call engineer, the reason is on the badge, and the AI doesn’t even try to reply. Getting emergencies to a human fast is job one.”
 
-SCENARIO 2 · ROUTINE, ENGLISH (≈60 s)
+SCENARIO 2 · ROUTINE, ENGLISH (≈50 s)
 Subject: Invoice copy
 Body: Where can I download last month’s invoice for our account? I cannot find it in the billing portal.
 Expect: “Auto-Draft Ready”, type/queue/priority with confidence, 5 past tickets with similarity scores, a short draft citing ticket IDs.
@@ -345,28 +361,7 @@ SentinelDesk drafts only what the company’s history can back up, and hands eve
 
 Thank you. Please paste your own tickets into the console during Q&A.
 
-(The slides after this one are an appendix for Q&A: the data, the safety gate, the exploded view, “grounded”, the fair test and the team.)</aside>
-</section>
-<section id="facts" class="alt">
-<h2 class="title">What 28,587 past tickets told us</h2>
-<div class="stats">
-<div class="stat first rise" style="--i:1"><p class="figure">17%</p><p class="label">HIGH-PRIORITY OUTAGES</p><p class="body">About 1 in 6 tickets must go straight to a human.</p></div>
-<div class="stat rise" style="--i:2"><p class="figure">39%</p><p class="label">LABELLED “HIGH”</p><p class="body">Almost everything looks urgent, so “high” alone means little.</p></div>
-<div class="stat rise" style="--i:3"><p class="figure">13%</p><p class="label">NO SUBJECT LINE</p><p class="body">Thin, messy tickets are normal, not an edge case.</p></div>
-<div class="stat rise" style="--i:4"><p class="figure">0</p><p class="label">ANSWERS MENTION AN SLA</p><p class="body">Past replies hold almost no policy, so a draft can’t promise one.</p></div>
-</div>
-<p class="label ink" style="margin-top:auto; font-size:24px; letter-spacing:1px; color:#3D4456;">Source: public Customer Support Tickets dataset (Hugging Face), English and German</p>
-<aside>Before building anything, we studied the data: 28,587 real-looking support tickets in English and German, each with the answer a support agent wrote.
-
-Four numbers shaped the whole design.
-
-17%: about 1 in 6 tickets are high-priority outages. The challenge rules say those must go to a human. So a good system escalates a lot, and that’s correct, not a failure.
-
-39%: almost 4 in 10 tickets are labelled “high” priority. When everything is urgent, the label alone isn’t a strong signal, so we show how confident we are instead of a bare label.
-
-13%: one ticket in eight has no subject line at all. Our system has to cope with thin, messy tickets.
-
-And zero: not one past answer mentions an SLA, which is a service-level agreement, a formal promise about uptime or response time. So if our AI ever writes one, it made it up. That fact drives our safety checks.</aside>
+(The slides after this one are an appendix for Q&A: the safety gate, the exploded view, “grounded” and the fair test.)</aside>
 </section>
 <section id="gate">
 <h2 class="title" style="margin-bottom:24px;">What the safety gate checks on every ticket</h2>
@@ -487,21 +482,6 @@ At the bottom of the funnel: roughly 985 of those hidden tickets are high-priori
 We also have automatic checks that fail the build if a hidden ticket ever shows up in the search index.
 
 One honest caveat: this dataset looks partly templated, so our scores describe how well we match this file, not guaranteed real-world performance. We say that on screen, too.</aside>
-</section>
-<section id="team">
-<h2 class="title">Who built it</h2>
-<div class="people" style="grid-template-columns:1fr 1fr 1fr 1fr 1fr; gap:40px;">
-<div class="person rise" style="--i:1"><div class="avatar"><p>LT</p></div><h3 class="h3">Lotto Tsao</h3><p class="label">PRODUCT AND EVALUATION</p><p class="body">The PRD, the test tickets and end-to-end scoring.</p></div>
-<div class="person rise" style="--i:2"><div class="avatar"><p>MA</p></div><h3 class="h3">Michael Asefon</h3><p class="label">DATA, CONSOLE AND DEMO</p><p class="body">The 80/20 split, leakage guards and the live console.</p></div>
-<div class="person rise" style="--i:3"><div class="avatar"><p>HC</p></div><h3 class="h3">Harper Chen</h3><p class="label">SORTING AND SAFETY GATE</p><p class="body">The classifier, language detection and gate rules.</p></div>
-<div class="person rise" style="--i:4"><div class="avatar"><p>CL</p></div><h3 class="h3">Coco Leung</h3><p class="label">GROUNDED DRAFTS</p><p class="body">Drafting, the claim checker and the trick tickets.</p></div>
-<div class="person rise" style="--i:5"><div class="avatar"><p>PN</p></div><h3 class="h3">Prabesh Nepal</h3><p class="label">SEARCHING PAST TICKETS</p><p class="body">Finding the 5 most similar solved tickets.</p></div>
-</div>
-<aside>Here’s the team behind SentinelDesk. [Each person says one line about their part.]
-
-Lotto owned the product requirements and the end-to-end evaluation. Michael built the data split, the leakage guards and the live console. Harper built the classifier, language detection and the safety-gate rules. Coco built the grounded drafting, the claim checker and the trick-ticket test set. Prabesh worked on searching past tickets.
-
-We split the work so each layer had an owner, and the person who built a layer never graded their own layer.</aside>
 </section>
 </div>
 <div id="notes" aria-live="polite"></div>
