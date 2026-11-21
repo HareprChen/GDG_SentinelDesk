@@ -163,7 +163,7 @@ On top, a typical chatbot reply: “Your refund will be processed within 5 days 
 
 Below, a SentinelDesk draft. It’s less exciting. It says “I can’t confirm a refund,” points to the specific past tickets it learned from, and says a person will confirm. Every sentence traces back to something real.
 
-And we don’t just trust the AI to behave. Before any draft appears on screen, ordinary code checks it. Were the cited tickets actually the ones we found? Does it mention a price, SLA, refund or guarantee that isn’t in those tickets? Are there leftover placeholders like “name” in angle brackets? Is it in the customer’s language?
+And we don’t just trust the AI to behave. Before any draft appears on screen, ordinary code checks it. Were the cited tickets actually the ones we found? Does it mention a price, SLA, refund or guarantee that isn’t in those tickets? Did it copy a blanked-out tag like “name” in angle brackets? The past answers had names and phone numbers replaced with tags like that for privacy, so a draft that copies one would read “Dear <name>”. Is it in the customer’s language?
 
 If any check fails, the draft is withheld, never quietly edited, and the ticket goes to a human.
 
