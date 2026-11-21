@@ -53,5 +53,6 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 
 ## Open flags
 
-- systems/gate.md: [REVIEW NEEDED] rule logic is real (#11, #12); thresholds stay placeholders until kb_train CV after #3.
+- systems/gate.md: [REVIEW NEEDED] GR1 0.35 / GR2 0.35 decided 2026-11-21; GR1 false alarms (about 55% of flags) are the accepted trade-off.
+- systems/classifier.md: [REVIEW NEEDED] the trained model file is local only; the demo machine must train it or receive it (S5 #27).
 - systems/*.md (all seven): [REVIEW NEEDED] docs reflect STUBS from issue #2; re-check when real modules land and the team agrees.
