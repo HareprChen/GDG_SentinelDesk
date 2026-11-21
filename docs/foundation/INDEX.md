@@ -18,7 +18,7 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 | data | data, clean, ticket_text, kb_train, holdout, leakage | systems/data.md | 2026-11-21 | S1 |
 | triage | triage, classify, type, queue, priority, confidence, language | systems/triage.md | 2026-11-21 | S2 |
 | classifier | classifier, train, model, TF-IDF, logistic regression, calibration, p_high, p_incident, artifacts | systems/classifier.md | 2026-11-21 | S2 |
-| retriever | retrieve, precedent, similarity, index, embedding, GR3 | systems/retriever.md | 2026-11-21 | S3 |
+| retriever | retrieve, precedent, similarity, index, embedding, E5, RAG, GR3 | systems/retriever.md | 2026-11-21 | S3 |
 | gate | gate, finalize, escalate, auto-draft, GR1, GR2, GR5, GR6, threshold, thin, empty subject | systems/gate.md | 2026-11-21 | S2 |
 | generator | generator, draft, LLM, citation, validator, GR4, GR8, injection | systems/generator.md | 2026-11-21 | S4 |
 | pipeline | pipeline, run, orchestrator, console, timings, GR7 | systems/pipeline.md | 2026-11-21 | S5 |
@@ -35,7 +35,7 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 ## Cross-system dependencies
 
 - data -> triage, retriever, gate, pipeline: `clean` and `ticket_text` output; changing cleaning shifts every model input.
-- data -> retriever: `assert_index_ids_subset` keeps the index kb_train only; break it and holdout leaks.
+- data -> retriever: `assert_index_ids_subset` keeps the index kb_train only; saved split and training-file hashes reject stale artifacts. Build retrieval explicitly before the demo.
 - classifier -> triage: saved model file; `triage()` loads it when it exists, a broken file raises (GR7).
 - data -> classifier: kb_train rows and split hash; training on anything else leaks the holdout.
 - triage -> gate: `TriageResult` (conf_overall, p_high, p_incident); a changed field breaks GR1 and GR2.

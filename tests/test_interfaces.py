@@ -222,7 +222,8 @@ class TestGate(unittest.TestCase):
         with self.subTest(case="below floor"):
             f = gate.finalize(d, DraftResult("x", "en", ["TKT-00001"], [], True, "ok", 1, []), low)
             self.assertIn("GR5", [x.code for x in f.reasons])
-        good = DraftResult("x", "en", ["TKT-00001"], [], True, "ok", 1, [])
+        # A real index no longer guarantees the old stub's first ticket ID.
+        good = DraftResult("x", "en", [ret.results[0].ticket_id], [], True, "ok", 1, [])
         self.assertEqual(gate.finalize(d, good, ret).status, STATUS_AUTO)
         self.assertEqual(gate.finalize(d, good).status, STATUS_ESCALATE)  # nothing to verify against
 
