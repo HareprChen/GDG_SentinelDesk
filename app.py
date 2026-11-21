@@ -56,8 +56,6 @@ if submitted:
             result = run(subject or None, body)
         st.session_state.ticket_results.append(result)
         st.session_state.latest_ticket_result = result
-        for field in ("type", "queue", "priority"):
-            st.session_state.pop("override_" + field, None)
 
 if st.session_state.latest_ticket_result is not None:
     result = st.session_state.latest_ticket_result
@@ -85,7 +83,9 @@ if st.session_state.latest_ticket_result is not None:
         selected[field] = column.selectbox(
             "Override " + label.lower(),
             options_by_field[field],
-            key="override_" + field,
+            # One key per submitted ticket: reusing a key let the browser keep showing the
+            # previous ticket's selection while the server used the new prediction.
+            key="override_%s_%d" % (field, len(st.session_state.ticket_results)),
             format_func=lambda value: value or "Unavailable",
         )
     overrides = {

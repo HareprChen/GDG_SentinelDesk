@@ -1,6 +1,11 @@
 # Pinned dependencies. Ask the team before adding one (first_prompt.md).
 # Install: python -m pip install -r requirements.txt
 
+# Stream 1, #3 data split (src/sentineldesk/split.py). huggingface_hub downloads the one
+# canonical CSV when data/raw/tickets.csv is missing; not needed if you place the file yourself.
+pandas==3.1.1
+huggingface_hub==2.4.0
+
 # Stream 2, #10 language detection (PRD ST6). Optional at run time: src/triage.py falls back
 # to a word list if it is missing. About 170 MB.
 lingua-language-detector==2.2.0
