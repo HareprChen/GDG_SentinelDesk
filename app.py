@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from pathlib import Path
+import re
 
 import streamlit as st
 
@@ -10,9 +11,11 @@ from src import offline
 offline.apply()  # before the model modules load, so cached model libraries stay off the network
 
 from src import classifier, gate, generator, retriever  # noqa: E402
-from src.console import (PRIORITY_OPTIONS, QUEUE_OPTIONS, TYPE_OPTIONS,  # noqa: E402
-                         load_holdout_escalation_summary, session_escalation_summary,
-                         threshold_preview, ticket_summary)
+from src.console import (  # noqa: E402
+    PRIORITY_OPTIONS, QUEUE_OPTIONS, TYPE_OPTIONS, cited_draft_markdown,
+    load_holdout_escalation_summary, session_escalation_summary, threshold_preview,
+    ticket_summary,
+)
 from src.interfaces import Thresholds  # noqa: E402
 from src.pipeline import run  # noqa: E402
 
@@ -157,9 +160,23 @@ if st.session_state.latest_ticket_result is not None:
 
     st.subheader("Generated draft")
     if view["draft"]:
-        st.write(view["draft"])
+        st.markdown(cited_draft_markdown(view["draft"], view["cited_ids"]))
         if view["cited_ids"]:
-            st.caption("Cited tickets: %s" % ", ".join(view["cited_ids"]))
+            st.caption("Click a cited ticket ID to jump to its full historical answer.")
+            st.markdown("**Cited ticket resolutions**")
+            for ticket_id in view["cited_ids"]:
+                if not isinstance(ticket_id, str) or not re.fullmatch(r"TKT-\d{5}", ticket_id):
+                    continue
+                st.markdown(
+                    '<span id="past-answer-%s"></span>' % ticket_id,
+                    unsafe_allow_html=True,
+                )
+                st.markdown("#### %s" % ticket_id)
+                answer = view["cited_answers"].get(ticket_id)
+                if answer:
+                    st.text(answer)
+                else:
+                    st.info("No historical answer is available for this ticket in kb_train.")
     elif view["model_down"]:
         # FR-C7: triage, badge and precedents above stay valid; only the draft is missing.
         st.warning("No draft available: model unavailable. Write the reply yourself; the "

@@ -1,8 +1,10 @@
 """Pure helpers for the Streamlit console."""
 
+import html
 import json
 import os
 from pathlib import Path
+import re
 from typing import Dict, Iterable, Optional
 
 from . import data, gate
@@ -18,6 +20,7 @@ QUEUE_OPTIONS = (
     "IT Support", "Sales and Pre-Sales", "Returns and Exchanges",
     "Service Outages and Maintenance", "Human Resources", "General Inquiry",
 )
+_CITATION_RE = re.compile(r"\[(TKT-\d{5})\]")
 
 
 def display_subject(subject: Optional[str]) -> str:
@@ -39,12 +42,27 @@ def redact_secrets(text: str) -> str:
     return text
 
 
+def cited_draft_markdown(draft: str, cited_ids: Iterable[str]) -> str:
+    """Escape draft HTML and link validated citation ids to their resolution anchors."""
+    cited = {str(ticket_id).upper() for ticket_id in cited_ids}
+    text = html.escape(draft)
+
+    def link_citation(match: re.Match) -> str:
+        ticket_id = match.group(1)
+        if ticket_id not in cited:
+            return match.group(0)
+        return "[%s](#past-answer-%s)" % (ticket_id, ticket_id)
+
+    return _CITATION_RE.sub(link_citation, text)
+
+
 def ticket_summary(result: PipelineResult, overrides: Optional[Dict[str, str]] = None) -> dict:
     """Build a stable view model containing all per-ticket console fields."""
     triage = result.triage
     retrieval = result.retrieval
     draft = result.draft
     overrides = overrides or {}
+    cited_ids = set(draft.cited_ids) if draft else set()
     return {
         "subject": result.subject_display,
         "status": result.gate.status,
@@ -54,6 +72,11 @@ def ticket_summary(result: PipelineResult, overrides: Optional[Dict[str, str]] =
         ],
         "draft": draft.draft if draft else None,
         "cited_ids": draft.cited_ids if draft else [],
+        "cited_answers": {
+            precedent.ticket_id: data.clean(precedent.answer)
+            for precedent in retrieval.results
+            if precedent.ticket_id in cited_ids
+        } if retrieval else {},
         "draft_note": result.draft_note,
         "draft_outcome": draft.outcome if draft else None,
         # FR-C7 / S4-D1: the model was down, slow or kept failing to answer. Not an escalation;
