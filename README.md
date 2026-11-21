@@ -2,6 +2,75 @@
 
 SentinelDesk is a support-ticket triage, retrieval, and grounded-reply pipeline.
 
+## Quickstart (judges: clone and run)
+
+Use Python 3.12+ for the pinned RAG dependencies and allow several GB for packages, data and
+embedding weights. The RAG contract suite was verified on Python 3.12 without model downloads.
+
+```bash
+git clone https://github.com/lottooooo/GDG_SentinelDesk.git
+cd GDG_SentinelDesk
+python3 -m venv .venv && . .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+1. **Data split** (downloads one CSV from Hugging Face, about 3 s):
+
+   ```bash
+   python -m src.sentineldesk.split
+   ```
+
+2. **Train the triage model** on `kb_train` only (about 2 minutes on a laptop CPU; writes the
+   git-ignored `artifacts/triage_model.joblib`):
+
+   ```bash
+   python -m src.classifier train
+   ```
+
+3. **Build retrieval** from `kb_train` (downloads the pinned multilingual E5 model once):
+
+   ```bash
+   python -m pip install -r requirements-rag.txt
+   python -m src.retriever build
+   ```
+
+   Keep the processed split, index and cached weights for subsequent offline queries.
+
+4. **Optional: live drafts.** Put `GEMINI_API_KEY=...` in a `.env` file at the repo root (it
+   is never committed). Without a key, every ticket still gets triage, the escalation badge and
+   precedents; the draft is withheld with "No draft available".
+
+5. **Run the console** and paste any ticket:
+
+   ```bash
+   streamlit run app.py
+   ```
+
+6. **Evaluate on the holdout** (two phases, labels are read only in phase 2; about 2 minutes,
+   no network, no API cost). The report lands in `artifacts/eval/report.md`:
+
+   ```bash
+   python -m eval.run_e2e predict
+   python -m eval.run_e2e score
+   ```
+
+7. **Tests** (offline; need pytest and the package installed in editable mode):
+
+   ```bash
+   python -m pip install pytest -e .
+   python -m pytest -q
+   ```
+
+   Contract tests use explicit test fixtures, so local classifier/retrieval artifacts are not
+   required. Real retrieval evaluation and the opt-in embedding smoke need step 3.
+
+Retrieval uses real training tickets. Missing or invalid retrieval artifacts cause GR7
+escalation with no precedents or draft; there is no placeholder fallback.
+
+The console, the evaluation and the demo rehearsal all call the same
+`src.pipeline.TriagePipeline.run`, so what you test live is what we measured (PRD NFR-14).
+The demo script and rehearsal checklist are in [docs/launch/demo_runbook.md](docs/launch/demo_runbook.md).
+
 ## Dataset
 
 We use one file from [Tobi-Bueck/customer-support-tickets](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets):
@@ -19,7 +88,7 @@ snippet. Its `train` split joins all three CSVs in the repo (61,765 rows, the br
 | `dataset-tickets-german_normalized_50_5_2.csv` | 13,178 | No `answer` or `type` column, priorities include `critical` and `very_low`, and 42 queues instead of 10 |
 
 So our `TKT-xxxxx` ids and metrics are not directly comparable with a team that ran the snippet
-unchanged. `python -m sentineldesk.split` downloads only our file when `data/raw/tickets.csv` is
+unchanged. `python -m src.sentineldesk.split` downloads only our file when `data/raw/tickets.csv` is
 missing, and rejects a cached copy of the 61,765-row mix.
 
 ## Honest-metrics caveat
@@ -28,10 +97,13 @@ Labels are loose (39% are 'high') and the data looks templated. Scores describe 
 
 ## Evaluation
 
-Run the offline adversarial evaluation:
+The holdout evaluation is in the Quickstart (step 6); `eval/README.md` explains every report
+section. Other offline checks:
 
 ```bash
-python3 eval/eval_generator.py
+python3 -m eval.anchors -v          # 54 hand-written en/de golden tickets
+python3 eval/eval_generator.py      # Stream 4's adversarial set
+python3 -m eval.rehearse_demo       # the live-demo tickets, twice (see the demo runbook)
 ```
 
 ## Console
@@ -95,6 +167,12 @@ precedents or draft. `SENTINEL_OFFLINE=1` does not create an index or replace mi
 Build retrieval before the demo; if using a custom `SENTINEL_RAG_INDEX` or
 `SENTINEL_RAG_MODEL_CACHE`, use the same settings during preparation and serving.
 A fully trained triage demo additionally requires the classifier artifact (#35).
+
+### Google Cloud deployment
+
+For a quick hosted demo, deploy the Streamlit container to Cloud Run. See
+[`docs/deploy-cloud-run.md`](docs/deploy-cloud-run.md) for setup, Secret Manager configuration,
+and artifact, privacy, and ephemeral-session limitations.
 
 Run the offline pipeline latency benchmark (20 calls by default; a fake model response ensures
 the draft validation path is included without external API calls):
