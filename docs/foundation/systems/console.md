@@ -4,7 +4,7 @@
 - **Owner:** S5 (Console, Integration & Demo)
 - **Keywords:** console, Streamlit, app, UI, operator, display, ticket_summary, display_subject, demo, model-down, offline, demo_bundle
 
-> **Console and offline demo (issues #23, #24, #27; PRs #53, #55, #58).** Renders a pasted ticket through the one pipeline, with a model-down state (FR-C7, S4-D1) and an offline demo bundle (NFR-8). FR-C8 clickable citations remain open (#33).
+> **Console and offline demo (issues #23, #24, #27, #34; PRs #53, #55, #58, #60).** Renders a pasted ticket through the one pipeline, with a model-down state (FR-C7, S4-D1) and an offline demo bundle (NFR-8). FR-C8 clickable citations remain open (#33).
 
 ## Purpose
 
@@ -19,6 +19,7 @@ The operator console judges use in the live demo. `app.py` is the Streamlit page
 - `python -m src.demo_bundle check | pack <file> | unpack <file> [--overwrite]` (NFR-8): `check` lists every local file the demo loads (canonical raw CSV hash, split files and split hash, triage model, retrieval index and embedding cache when the retriever defines them, required packages) and runs one ticket through `run` with `SENTINEL_OFFLINE=1`; exit 1 if a required item is missing or the ticket hits GR7. `pack` writes `data/` and `artifacts/` plus a SHA-256 manifest into a `.tar.gz`; `unpack` verifies every entry (regular files under `data/` or `artifacts/` only, listed in the manifest, hash match) before writing, keeps differing local files unless `--overwrite`, then runs `check`.
 - `offline.apply()`: called first in `app.py`; when `SENTINEL_OFFLINE` is on it sets `HF_HUB_OFFLINE`, `TRANSFORMERS_OFFLINE` and `HF_DATASETS_OFFLINE` to `1` (never overriding a set value), so a cached embedding model loads without the network.
 - `app.py`: a form (optional subject, required body) that calls `run(subject or None, body)` and renders `ticket_summary`: the badge ("Auto-Draft Ready" or "Escalate to On-Call Engineer", FR-C3) with GR-coded reasons, confidence (FR-C2), total latency plus a timing expander (G6), the precedents table (FR-C4) and the draft with its cited ids, or its withheld note (FR-C5).
+- Sidebar confidence and similarity sliders recompute a demo-only badge/reason preview for the latest ticket. They do not rerun inference or change stored session results; evaluation continues to use the fixed defaults.
 
 ## Connects to
 
@@ -29,6 +30,7 @@ The operator console judges use in the live demo. `app.py` is the Streamlit page
 
 - **Not shown yet** (PRD 7.5): clickable citations (FR-C8; #33).
 - Draft and reason text go through `st.write`. Streamlit renders Markdown but not raw HTML by default; keep `unsafe_allow_html` off, because judges may paste HTML.
+- Q19 is decided: sliders are a demo-only view; evaluation metrics keep fixed thresholds (`docs/decisions.md`).
 - **Worst case before the model-down screen:** the draft call has an 8 s timeout (`generator.TIMEOUT_S`) and one retry, so a hung model costs about 16 s; an unplugged network (connection refused, DNS failure) fails in well under a second. google-genai 3.6.1 does not retry on its own when `retry_options` is unset; `tests/test_model_down.py` pins that, so an SDK upgrade that adds hidden retries fails the test.
 - A missing `GEMINI_API_KEY` or `google-genai` is not retried (one attempt).
 - The bundle contains the CC-BY-NC-4.0 dataset. Never commit it; share it as a release asset or a file only if the team agrees.
