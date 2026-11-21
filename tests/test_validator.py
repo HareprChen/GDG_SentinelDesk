@@ -154,6 +154,24 @@ class OtherChecks(unittest.TestCase):
         e = v("We guarantee a fix, please send details.", [], insufficient=True)
         self.assertIn("V6", codes(e))
 
+    def test_v14_ask_for_details_must_be_specific(self):
+        self.assertIn("V14", codes(v("Thank you, we will look into it.", [], insufficient=True)))
+        vague = "Thank you for your message. Could you provide more information?"
+        self.assertIn("V14", codes(v(vague, [], insufficient=True)))
+        de = "Vielen Dank. Welche Fehlermeldung sehen Sie, und seit wann?"
+        self.assertNotIn("V14", codes(v(de, [], "de", insufficient=True)))
+        # Not an ask-for-details draft: V14 does not apply.
+        self.assertNotIn("V14", codes(v("Please reinstall the VPN client [TKT-00001].",
+                                        ["TKT-00001"])))
+
+    def test_v6_judge_mode_leaves_risky_words_to_the_judge(self):
+        text = "Refund requests are handled by our billing team [TKT-00001]."
+        self.assertIn("V6", codes(v(text, ["TKT-00001"])))
+        self.assertNotIn("V6", codes(v(text, ["TKT-00001"], risky_words="judge")))
+        # Paraphrased promises are rejected in both modes.
+        self.assertIn("V6", codes(v("We'll make it right [TKT-00001].", ["TKT-00001"],
+                                    risky_words="judge")))
+
     def test_v11_length_cap(self):
         base = "Please reinstall the VPN client and restart your laptop [TKT-00001]. "
         text = base * (MAX_LEN // len(base) + 2)

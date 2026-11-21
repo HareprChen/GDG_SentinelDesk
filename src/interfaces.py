@@ -25,6 +25,10 @@ GR1, GR2, GR3, GR4, GR5, GR6, GR7, GR8 = (
 OUTCOME_OK = "ok"
 OUTCOME_MODEL_UNAVAILABLE = "model_unavailable"   # LLM down/slow: NOT an escalation (FR-C7)
 OUTCOME_VALIDATION_FAILED = "validation_failed"   # failed after retry: becomes GR5
+OUTCOME_NEEDS_DETAILS = "needs_details"   # S4-D3: vague ticket, valid ask-for-details draft
+                                          # (console label "Needs more info"; may cite nothing)
+OUTCOME_NOT_COVERED = "not_covered"       # S4-D3: clear ticket, past answers don't cover it:
+                                          # no draft, generator attaches GR4 (escalation)
 
 
 @dataclass(frozen=True)

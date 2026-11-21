@@ -2,7 +2,7 @@
 
 - **Last reviewed:** 2026-11-21
 - **Owner:** S2 (Triage & Gate)
-- **Keywords:** gate, finalize, escalate, auto-draft, GR1, GR2, GR3, GR5, GR6, threshold, tau, reasons, thin, empty subject, NaN
+- **Keywords:** gate, finalize, escalate, auto-draft, GR1, GR2, GR3, GR4, GR5, GR6, threshold, tau, reasons, thin, empty subject, NaN, needs_details, not_covered
 
 > **Rule logic is real (issues #11, #12); thresholds are PLACEHOLDERS** until Stream 1's split (#3) lands and they are set by kb_train cross-validation. Interface from PR #30 (merged).
 
@@ -13,7 +13,7 @@ Pure functions (stdlib only, no I/O) that decide Auto-Draft Ready or Escalate, w
 ## Interfaces
 
 - `gate(ticket, triage, retrieval, extra_reasons=(), thresholds=None) -> GateDecision`: runs GR1, GR2, GR3, GR6, adds detector reasons (GR4, GR8) and returns them in the fixed `RULE_ORDER` (GR1, GR2, GR3, GR6, GR4, GR8, GR5). One reason per code (first wins). Non-GR (informational) extras are dropped: they are not escalations.
-- `finalize(decision, draft, retrieval=None, thresholds=None) -> GateDecision`: add-only, fails closed. Adds GR5 on validation_failed, an unknown outcome, outcome ok with `valid` False or no text, no citation, a cited id not in `retrieval`, or a cited id below the retrieval floor; plus any GR-coded draft reason. Never reads the draft text.
+- `finalize(decision, draft, retrieval=None, thresholds=None) -> GateDecision`: add-only, fails closed. Adds GR5 on validation_failed, an unknown outcome, outcome ok with `valid` False or no text, no citation, a cited id not in `retrieval`, or a cited id below the retrieval floor; plus any GR-coded draft reason. Never reads the draft text. Stream 4 outcomes (S4-D3): `needs_details` gets the same checks as `ok` except that no citation is allowed; `not_covered` always escalates with GR4 (added here if the generator did not attach a GR reason).
 - `thin_description(subject, body) -> Optional[str]`: #11 helper. Plain words such as "Body is only 2 words, no subject", or None when there is enough text.
 - `rule_gr1 / rule_gr2 / rule_gr3 / rule_gr6`: single rules, exposed for tests and the eval script.
 - Constants, all PLACEHOLDERS: `CONF_FLOOR=0.45` (GR2), `RETRIEVAL_FLOOR=0.35` (GR3), `GR1_FLOOR=0.5` (GR1; `Thresholds.tau_gr1` overrides), `MIN_TEXT_WORDS=5` (GR6).

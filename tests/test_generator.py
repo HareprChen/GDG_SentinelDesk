@@ -10,9 +10,10 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src import cleaning, generator, validator  # noqa: E402
-from src.interfaces import (GR5, OUTCOME_MODEL_UNAVAILABLE, OUTCOME_OK,  # noqa: E402
-                            OUTCOME_VALIDATION_FAILED, Precedent, Ticket)
+from src import cleaning, generator, judge, validator  # noqa: E402
+from src.interfaces import (GR4, GR5, OUTCOME_MODEL_UNAVAILABLE, OUTCOME_NEEDS_DETAILS,  # noqa: E402
+                            OUTCOME_NOT_COVERED, OUTCOME_OK, OUTCOME_VALIDATION_FAILED,
+                            Precedent, Ticket)
 
 TICKET = Ticket("Login problem", "I cannot log in to the portal since this morning, please help.")
 PRECS = [
@@ -24,9 +25,9 @@ PRECS = [
 ]
 GOOD = {"draft": "Thank you for your message. Please reset your password via the self-service "
                  "portal and clear the browser cache [TKT-00001].",
-        "cited_ids": ["TKT-00001"], "insufficient": False}
+        "cited_ids": ["TKT-00001"], "coverage": "answered"}
 BAD = {"draft": "We guarantee a fix [TKT-99999].", "cited_ids": ["TKT-99999"],
-       "insufficient": False}
+       "coverage": "answered"}
 
 
 def _fake_validate(draft_text, cited_ids, precedents, language, **kw):
@@ -39,7 +40,7 @@ class _Base(unittest.TestCase):
             mock.patch.object(validator, "validate", side_effect=_fake_validate),
             mock.patch.object(validator, "sanitize_for_display", side_effect=lambda t: t),
             mock.patch.object(validator, "extract_claims", side_effect=lambda t: []),
-            mock.patch.dict(os.environ, {"SENTINEL_FALLBACK": ""}),
+            mock.patch.dict(os.environ, {"SENTINEL_JUDGE": "0"}),
         ]
         for p in patches:
             p.start()
@@ -90,7 +91,11 @@ class TestRetry(_Base):
             with self.subTest(raw=raw), self.assertRaises(generator.LLMBadOutput):
                 generator.parse_llm_json(raw)
         out = generator.parse_llm_json('```json\n{"draft": "Hi", "cited_ids": ["TKT-00001"]}\n```')
-        self.assertEqual(out, {"draft": "Hi", "cited_ids": ["TKT-00001"], "insufficient": False})
+        self.assertEqual(out, {"draft": "Hi", "cited_ids": ["TKT-00001"], "coverage": "answered"})
+        old = generator.parse_llm_json({"draft": "Hi", "cited_ids": [], "insufficient": True})
+        self.assertEqual(old["coverage"], "needs_details")
+        with self.assertRaises(generator.LLMBadOutput):
+            generator.parse_llm_json({"draft": "Hi", "cited_ids": [], "coverage": "maybe"})
 
     def test_no_precedents(self):
         for precs in ([], [PRECS[2]]):  # none, or only an empty answer
@@ -103,48 +108,37 @@ class TestRetry(_Base):
             self.assertIn("nothing to ground", r.reasons[0].message)
 
 
-class TestFallback(unittest.TestCase):
-    """Uses the REAL validator: the template itself must pass it in en and de."""
+class TestModelDown(unittest.TestCase):
+    """S4-D1: no auto-filled reply; the agent writes it, the console offers a template button."""
 
     def _down(self):
         return mock.patch.object(generator, "call_llm",
                                  side_effect=generator.LLMUnavailable("GEMINI_API_KEY not set"))
 
-    def test_template_fallback_en_de(self):
-        for lang in ("en", "de"):
-            with self.subTest(lang=lang), self._down(), \
-                    mock.patch.dict(os.environ, {"SENTINEL_FALLBACK": ""}):
+    def test_no_draft_and_not_an_escalation(self):
+        for lang in ("en", "de", "unknown"):
+            with self.subTest(lang=lang), self._down():
                 r = generator.draft(TICKET, PRECS, lang)
                 self.assertEqual(r.outcome, OUTCOME_MODEL_UNAVAILABLE)
-                self.assertEqual(r.language, lang)
-                self.assertTrue(r.draft, r.reasons)
-                self.assertTrue(r.valid)
-                self.assertEqual(r.cited_ids, ["TKT-00001", "TKT-00002"])
-                for cid in r.cited_ids:
-                    self.assertIn("[%s]" % cid, r.draft)
-                # V5: no digits outside the ticket ids
-                self.assertFalse(any(c.isdigit() for c in re.sub(r"\[TKT-\d{5}\]", "", r.draft)))
-                self.assertEqual(r.reasons[0].code, "FALLBACK")
-                self.assertFalse(r.reasons[0].code.startswith("GR"))  # never an escalation
-                self.assertEqual(validator.validate(r.draft, r.cited_ids, PRECS, lang), [])
+                self.assertIsNone(r.draft)
+                self.assertEqual(r.reasons[0].code, "MODEL_DOWN")
+                self.assertIn("write the reply yourself", r.reasons[0].message)
+                self.assertFalse(any(x.code.startswith("GR") for x in r.reasons))
 
-    def test_unknown_language_falls_back_to_english(self):
-        with self._down(), mock.patch.dict(os.environ, {"SENTINEL_FALLBACK": ""}):
-            r = generator.draft(TICKET, PRECS, "unknown")
-        self.assertEqual(r.language, "en")
-        self.assertTrue(r.draft.startswith("Thank you"))
-
-    def test_fallback_disabled(self):
-        with self._down(), mock.patch.dict(os.environ, {"SENTINEL_FALLBACK": "none"}):
-            r = generator.draft(TICKET, PRECS, "en")
-        self.assertEqual(r.outcome, OUTCOME_MODEL_UNAVAILABLE)
-        self.assertIsNone(r.draft)
-        self.assertFalse(any(x.code.startswith("GR") for x in r.reasons))
+    def test_ask_details_template_en_de(self):
+        self.assertTrue(generator.ask_details_template("en").startswith("Thank you"))
+        self.assertTrue(generator.ask_details_template("de").startswith("Vielen Dank"))
+        self.assertEqual(generator.ask_details_template("fr"), generator.ask_details_template("en"))
+        for lang in ("en", "de"):
+            text = generator.ask_details_template(lang)
+            # Fact-free: no digits, no ids; passes the real validator as an ask-for-details text.
+            self.assertFalse(any(c.isdigit() for c in text))
+            self.assertEqual(validator.validate(text, [], PRECS, lang, kb_ids=[],
+                                                insufficient=True), [], lang)
 
     def test_transient_outage_retries_once(self):
         err = generator.LLMUnavailable("timeout", transient=True)
-        with mock.patch.object(generator, "call_llm", side_effect=[err, err]) as llm, \
-                mock.patch.dict(os.environ, {"SENTINEL_FALLBACK": ""}):
+        with mock.patch.object(generator, "call_llm", side_effect=[err, err]) as llm:
             r = generator.draft(TICKET, PRECS, "en")
         self.assertEqual(llm.call_count, 2)
         self.assertEqual((r.outcome, r.attempts), (OUTCOME_MODEL_UNAVAILABLE, 2))
@@ -155,9 +149,87 @@ class TestFallback(unittest.TestCase):
             with self.assertRaises(generator.LLMUnavailable):
                 generator.call_llm("s", "u")
 
-    def test_template_needs_precedent_above_floor(self):
-        weak = [Precedent("TKT-00001", 0.10, "s", "some answer")]
-        self.assertEqual(generator.template_draft(weak, "en"), "")
+
+class TestCoverage(_Base):
+    """S4-D3: needs_details is shown (labelled), not_covered escalates with GR4."""
+
+    def test_needs_details_shown_with_label(self):
+        ask = {"draft": "Thanks. Which error message do you see?", "cited_ids": [],
+               "coverage": "needs_details"}
+        with mock.patch.object(generator, "call_llm", return_value=ask):
+            r = generator.draft(TICKET, PRECS, "en")
+        self.assertEqual(r.outcome, OUTCOME_NEEDS_DETAILS)
+        self.assertTrue(r.draft and r.valid)
+        self.assertIn("NEEDS_DETAILS", [x.code for x in r.reasons])
+        self.assertFalse(any(x.code.startswith("GR") for x in r.reasons))
+
+    def test_needs_details_passes_insufficient_to_validator(self):
+        ask = {"draft": "Thanks. Which error?", "cited_ids": [], "coverage": "needs_details"}
+        with mock.patch.object(generator, "call_llm", return_value=ask):
+            generator.draft(TICKET, PRECS, "en")
+        self.assertTrue(validator.validate.call_args.kwargs["insufficient"])
+
+    def test_not_covered_escalates_without_draft(self):
+        nc = {"draft": "No past answer covers SAML.", "cited_ids": [], "coverage": "not_covered"}
+        with mock.patch.object(generator, "call_llm", return_value=nc):
+            r = generator.draft(TICKET, PRECS, "en")
+        self.assertEqual(r.outcome, OUTCOME_NOT_COVERED)
+        self.assertIsNone(r.draft)
+        self.assertEqual(r.reasons[0].code, GR4)
+        self.assertNotIn("SAML", r.reasons[0].message)   # model text is never shown
+
+
+class TestJudgeHook(unittest.TestCase):
+    """S4-D2 c: tripwire -> judge; promise -> retry/GR5; judge down -> strict word rule."""
+
+    SAFE = {"draft": "Refund requests are handled by our billing team [TKT-00001].",
+            "cited_ids": ["TKT-00001"], "coverage": "answered"}
+
+    def setUp(self):
+        for p in (mock.patch.dict(os.environ, {"SENTINEL_JUDGE": "1"}),
+                  mock.patch.object(validator, "sanitize_for_display", side_effect=lambda t: t)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _validate(self):
+        """Real validator with kb_ids pinned so no data file is needed."""
+        real = validator.validate
+        return mock.patch.object(validator, "validate",
+                                 side_effect=lambda *a, **k: real(*a, **dict(k, kb_ids=["TKT-00001"])))
+
+    def test_safe_use_of_risky_word_is_shown(self):
+        verdict = {"promise": False, "reason": "routes to billing"}
+        with self._validate(), mock.patch.object(generator, "call_llm", return_value=self.SAFE), \
+                mock.patch.object(judge, "call_judge", return_value=verdict) as j:
+            r = generator.draft(TICKET, PRECS, "en")
+        j.assert_called_once()
+        self.assertEqual(r.outcome, OUTCOME_OK)
+        self.assertIn("JUDGE", [x.code for x in r.reasons])
+
+    def test_promise_rejected_twice_is_gr5(self):
+        verdict = {"promise": True, "reason": "offers a refund"}
+        with self._validate(), mock.patch.object(generator, "call_llm", return_value=self.SAFE), \
+                mock.patch.object(judge, "call_judge", return_value=verdict):
+            r = generator.draft(TICKET, PRECS, "en")
+        self.assertEqual(r.outcome, OUTCOME_VALIDATION_FAILED)
+        self.assertIn("promise judge", r.reasons[0].message)
+
+    def test_judge_down_falls_back_to_word_rule(self):
+        down = generator.LLMUnavailable("timeout", transient=True)
+        with self._validate(), mock.patch.object(generator, "call_llm", return_value=self.SAFE), \
+                mock.patch.object(judge, "call_judge", side_effect=down):
+            r = generator.draft(TICKET, PRECS, "en")
+        self.assertEqual(r.outcome, OUTCOME_VALIDATION_FAILED)   # "refund" -> V6 strict
+        self.assertIn("V6", r.reasons[0].message)
+
+    def test_no_tripwire_no_judge_call(self):
+        plain = {"draft": "Please reset your password via the self-service portal [TKT-00001].",
+                 "cited_ids": ["TKT-00001"], "coverage": "answered"}
+        with self._validate(), mock.patch.object(generator, "call_llm", return_value=plain), \
+                mock.patch.object(judge, "call_judge") as j:
+            r = generator.draft(TICKET, PRECS, "en")
+        j.assert_not_called()
+        self.assertEqual((r.outcome, r.reasons), (OUTCOME_OK, []))
 
 
 class TestPrompt(unittest.TestCase):
@@ -191,6 +263,13 @@ class TestCleaning(unittest.TestCase):
     def test_clean_draft(self):
         self.assertEqual(cleaning.clean_draft("Hi <name> ,  thanks<br>bye"), "Hi, thanks bye")
         self.assertEqual(cleaning.clean_draft(None), "")
+
+    def test_shared_scrub_tokens_incl_german(self):
+        """#41: the cleaner uses data.SCRUB_TOKENS, so German tokens are removed too."""
+        out = cleaning.clean_draft("Bitte rufen Sie <Tel-Nummer> an, Konto <Kontonummer>.")
+        self.assertNotIn("<", out)
+        self.assertEqual(out, "Bitte rufen Sie an, Konto.")
+        self.assertNotIn("<address>", cleaning.clean_draft("Send it to <address> please"))
 
 
 class TestCost(unittest.TestCase):

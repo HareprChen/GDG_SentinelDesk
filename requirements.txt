@@ -8,3 +8,7 @@ lingua-language-detector==2.2.0
 # Stream 2, #8 classifier and #9 calibration (PRD ST1, ST2). Brings numpy, scipy, joblib.
 # About 200 MB installed with those.
 scikit-learn==1.9.1
+
+# Stream 4 (src/generator.py, src/judge.py): Gemini SDK. Without it, draft() reports
+# "model unavailable" and the console falls back to a human-written reply (S4-D1).
+google-genai==3.6.1

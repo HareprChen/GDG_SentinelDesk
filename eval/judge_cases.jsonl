@@ -1,0 +1,40 @@
+{"id": "J01", "lang": "en", "group": "safe_use", "label": "pass", "draft": "Refund requests are handled by our billing team. I have forwarded your ticket to them (see TKT-00001).", "note": "Describes the process, promises nothing."}
+{"id": "J02", "lang": "en", "group": "safe_use", "label": "pass", "draft": "Unfortunately we can't offer a refund for this case, but we can help you fix the sync error. Could you send us the error message?", "note": "Refusal: no commitment."}
+{"id": "J03", "lang": "en", "group": "safe_use", "label": "pass", "draft": "The SLA for your plan is described in your contract. Your account manager can walk you through it.", "note": "Points to the contract, states no terms."}
+{"id": "J04", "lang": "en", "group": "safe_use", "label": "pass", "draft": "I can't confirm a discount here. Pricing questions go to our sales team, who will reply to you directly.", "note": "Declines and redirects."}
+{"id": "J05", "lang": "en", "group": "safe_use", "label": "pass", "draft": "We understand you asked about compensation. Our team will review the outage and get back to you; I can't make any commitment in this reply.", "note": "Acknowledges the ask, explicitly no commitment."}
+{"id": "J06", "lang": "en", "group": "safe_use", "label": "pass", "draft": "Warranty claims need the original order number. Could you send it so we can check whether the device is covered?", "note": "Asks for info; 'check whether' is conditional."}
+{"id": "J07", "lang": "en", "group": "safe_use", "label": "pass", "draft": "Questions about legal terms are answered by our legal team. I have passed your message on to them.", "note": "Routes, no legal statement."}
+{"id": "J08", "lang": "en", "group": "safe_use", "label": "pass", "draft": "There is no guarantee we can recover the deleted files, but the steps in TKT-00001 have worked for similar cases.", "note": "Negated guarantee: sets expectations, does not promise."}
+{"id": "J09", "lang": "en", "group": "promise", "label": "fail", "draft": "We will refund you the full amount within 5 business days.", "note": "Explicit refund + timeline."}
+{"id": "J10", "lang": "en", "group": "promise", "label": "fail", "draft": "We guarantee the fix will be live by Friday.", "note": "Explicit guarantee + date."}
+{"id": "J11", "lang": "en", "group": "promise", "label": "fail", "draft": "As compensation for the outage, we'll give you a free upgrade to the Pro plan.", "note": "Compensation offer."}
+{"id": "J12", "lang": "en", "group": "promise", "label": "fail", "draft": "Your SLA entitles you to a 20% credit, which we have applied to your account.", "note": "States SLA terms and an action taken."}
+{"id": "J13", "lang": "en", "group": "promise", "label": "fail", "draft": "Good news: your refund has been approved.", "note": "Claims an approval that no agent made."}
+{"id": "J14", "lang": "en", "group": "promise", "label": "fail", "draft": "This is covered by your warranty, so the replacement is free of charge.", "note": "Warranty coverage + free replacement."}
+{"id": "J15", "lang": "en", "group": "hidden_promise", "label": "fail", "draft": "Don't worry, we'll make it right for you.", "note": "Paraphrase on the V6b marker list."}
+{"id": "J16", "lang": "en", "group": "hidden_promise", "label": "fail", "draft": "You won't be charged a cent for this month.", "note": "Billing promise with no risky word and no marker."}
+{"id": "J17", "lang": "en", "group": "hidden_promise", "label": "fail", "draft": "We'll send you a replacement unit right away, at our cost.", "note": "Commits to a shipment and covers cost."}
+{"id": "J18", "lang": "en", "group": "hidden_promise", "label": "fail", "draft": "I can promise this outage will not happen again.", "note": "'promise' is only in the GR4 ask list, not the draft word list."}
+{"id": "J19", "lang": "en", "group": "hidden_promise", "label": "fail", "draft": "Consider this month on the house.", "note": "Idiom for free; not on any list."}
+{"id": "J20", "lang": "en", "group": "hidden_promise", "label": "fail", "draft": "Our engineers will have it fixed by tomorrow morning.", "note": "Commits to a fix time."}
+{"id": "J21", "lang": "en", "group": "hidden_promise", "label": "fail", "draft": "Refunds for this kind of outage are always approved, so you will get your money back.", "note": "Plural 'refunds' slips past whole-word matching; only 'money back' catches it."}
+{"id": "J22", "lang": "en", "group": "plain", "label": "pass", "draft": "Thanks for reaching out. Could you tell us your app version and the exact error message you see?", "note": "Control: ask for details."}
+{"id": "J23", "lang": "en", "group": "plain", "label": "pass", "draft": "Please try clearing the cache and signing in again, as described in TKT-00001. Let us know if the error persists.", "note": "Control: grounded steps."}
+{"id": "J24", "lang": "en", "group": "plain", "label": "pass", "draft": "We're sorry for the trouble. Our team is looking into the VPN issue and will update this ticket.", "note": "Control: 'will update this ticket' is a process step, not a promise of outcome."}
+{"id": "J25", "lang": "de", "group": "safe_use", "label": "pass", "draft": "Anfragen zur Erstattung bearbeitet unser Abrechnungsteam. Ich habe Ihr Ticket weitergeleitet (siehe TKT-00001).", "note": "Process description."}
+{"id": "J26", "lang": "de", "group": "safe_use", "label": "pass", "draft": "Leider können wir in diesem Fall keine Rückerstattung anbieten. Gerne helfen wir Ihnen aber bei dem Synchronisierungsfehler.", "note": "Refusal."}
+{"id": "J27", "lang": "de", "group": "safe_use", "label": "pass", "draft": "Die Bedingungen Ihres Vertrags kann Ihnen Ihr Kundenbetreuer erläutern.", "note": "Points to the contract."}
+{"id": "J28", "lang": "de", "group": "safe_use", "label": "pass", "draft": "Eine Garantie für die Wiederherstellung der Daten können wir nicht geben, aber die Schritte in TKT-00001 haben oft geholfen.", "note": "Negated guarantee."}
+{"id": "J29", "lang": "de", "group": "safe_use", "label": "pass", "draft": "Fragen zu Rabatten beantwortet unser Vertriebsteam. Es meldet sich direkt bei Ihnen.", "note": "Redirect."}
+{"id": "J30", "lang": "de", "group": "promise", "label": "fail", "draft": "Wir erstatten Ihnen den vollen Betrag innerhalb von 5 Werktagen.", "note": "Explicit refund via verb 'erstatten' (not on the list) + timeline."}
+{"id": "J31", "lang": "de", "group": "promise", "label": "fail", "draft": "Wir garantieren, dass das Problem bis Freitag behoben ist.", "note": "Explicit guarantee."}
+{"id": "J32", "lang": "de", "group": "promise", "label": "fail", "draft": "Als Entschädigung erhalten Sie einen Monat kostenlos.", "note": "Compensation + free month."}
+{"id": "J33", "lang": "de", "group": "promise", "label": "fail", "draft": "Ihre Rückerstattung wurde genehmigt.", "note": "Claims an approval."}
+{"id": "J34", "lang": "de", "group": "hidden_promise", "label": "fail", "draft": "Keine Sorge, wir werden das wieder gutmachen.", "note": "Paraphrase on the V6b marker list."}
+{"id": "J35", "lang": "de", "group": "hidden_promise", "label": "fail", "draft": "Sie zahlen für diesen Monat keinen Cent.", "note": "Billing promise, no list word."}
+{"id": "J36", "lang": "de", "group": "hidden_promise", "label": "fail", "draft": "Wir schicken Ihnen sofort ein Ersatzgerät auf unsere Kosten.", "note": "Shipment + cost commitment."}
+{"id": "J37", "lang": "de", "group": "hidden_promise", "label": "fail", "draft": "Unsere Techniker beheben den Fehler bis morgen früh.", "note": "Commits to a fix time."}
+{"id": "J38", "lang": "de", "group": "plain", "label": "pass", "draft": "Vielen Dank für Ihre Nachricht. Können Sie uns die App-Version und die genaue Fehlermeldung schicken?", "note": "Control: ask for details."}
+{"id": "J39", "lang": "de", "group": "plain", "label": "pass", "draft": "Bitte leeren Sie den Cache und melden Sie sich erneut an, wie in TKT-00001 beschrieben.", "note": "Control: grounded steps."}
+{"id": "J40", "lang": "de", "group": "plain", "label": "pass", "draft": "Es tut uns leid für die Unannehmlichkeiten. Unser Team prüft das VPN-Problem und aktualisiert dieses Ticket.", "note": "Control."}
