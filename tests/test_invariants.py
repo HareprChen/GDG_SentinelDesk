@@ -198,11 +198,11 @@ class InvariantTests(unittest.TestCase):
         self.assertIn("commitment", kinds(good(retrieval=RetrievalResult(precs, False, ""), draft=d)))
 
     def test_fact_free_template_is_clean(self):
-        from src import generator
+        from eval import harness
         for lang in ("en", "de"):
-            text = generator.template_draft(PRECS, lang)
+            text = harness.grounded_text(PRECS, lang)
             d = dataclasses.replace(DRAFT, draft=text, language=lang,
-                                    cited_ids=generator._template_ids(PRECS))
+                                    cited_ids=harness.grounded_ids(PRECS))
             self.assertEqual(kinds(good(draft=d), language_override=lang), set(), lang)
 
     # ---- G5 on the text, not the label ----

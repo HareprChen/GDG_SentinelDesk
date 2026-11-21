@@ -4,10 +4,12 @@ Plain code: it REJECTS and never edits the draft. validate() returns a list of e
 Stdlib only, Python 3.9+, < 10 ms per call.
 
 Decisions applied (STREAM4_PLAN.md section 10, proposals):
-- D2-b: risky commitment words are never allowed in a draft (V6), whatever the precedents say.
-- D3-b: insufficient=True is allowed (V10, no error); it only relaxes V1 (an "ask for details"
-  draft may have nothing to cite). Every other check still applies, including V2/V3 for any id
-  that IS cited.
+- S4-D2 option c: risky_words="judge" skips the V6 risky-word check; the generator then sends
+  the draft to the promise judge (src/judge.py). risky_words="reject" (default) is the strict
+  word rule, also used when the judge is unreachable. V6b paraphrased promises always reject.
+- S4-D3 split: insufficient=True (coverage "needs_details") relaxes V1 (an ask-for-details draft
+  may cite nothing) and adds V14: the draft must ask a question for SPECIFIC details. Every
+  other check still applies, including V2/V3 for any id that IS cited.
 """
 import re
 from typing import Iterable, List, Optional, Set
@@ -16,6 +18,17 @@ from . import safety_terms
 from .interfaces import LANG_DE, LANG_EN, LANG_UNKNOWN, Precedent
 
 SIM_FLOOR = 0.35
+
+# V14: words that show an ask-for-details draft names concrete details (lowercase substrings).
+DETAIL_KEYWORDS = (
+    "error", "message", "screenshot", "device", "version", "browser", "operating system",
+    "when", "since", "steps", "which", "model", "account", "log", "code", "printer", "laptop",
+    "fehler", "meldung", "gerät", "betriebssystem", "wann", "seit",
+    "schritte", "welche", "welcher", "welches", "modell", "konto", "protokoll", "drucker",
+)
+# Only the question sentences count ("Thank you for your message." is not an ask).
+_QUESTION_RE = re.compile(r"[^.!?]*\?")
+_DETAIL_RE = re.compile(r"(?<!\w)(?:%s)" % "|".join(re.escape(k) for k in DETAIL_KEYWORDS), re.I)
 MAX_LEN = 600
 
 # ---- regexes (compiled once) ------------------------------------------------
@@ -179,7 +192,7 @@ def _pii(text: str) -> List[str]:
 # ---- main entry -------------------------------------------------------------
 def validate(draft_text: str, cited_ids: List[str], precedents: List[Precedent], language: str,
              kb_ids: Optional[Iterable[str]] = None, insufficient: bool = False,
-             sim_floor: float = SIM_FLOOR) -> List[str]:
+             sim_floor: float = SIM_FLOOR, risky_words: str = "reject") -> List[str]:
     """Return a list of errors ([] = pass). Never edits the draft."""
     errors = []  # type: List[str]
     text = draft_text or ""
@@ -228,13 +241,22 @@ def validate(draft_text: str, cited_ids: List[str], precedents: List[Precedent],
         if m.group(1).lower() not in allowed_words:
             errors.append("V5: time span %r does not appear in any cited answer" % m.group(0))
 
-    # V6 (D2-b): risky commitment words never allowed
-    for term in safety_terms.find_terms(text, safety_terms.RISKY_TERMS):
-        errors.append("V6: risky commitment word %r is not allowed in a draft" % term)
+    # V6: risky commitment words (strict word rule unless the promise judge decides, S4-D2 c)
+    if risky_words != "judge":
+        for term in safety_terms.find_terms(text, safety_terms.RISKY_TERMS):
+            errors.append("V6: risky commitment word %r is not allowed in a draft" % term)
     low = text.lower()
     for marker in safety_terms.PARAPHRASE_MARKERS:  # V6b: paraphrased promises
         if marker in low:
             errors.append("V6: paraphrased promise %r is not allowed in a draft" % marker)
+
+    # V14 (S4-D3): an ask-for-details draft must ask for something specific
+    if insufficient:
+        if "?" not in text:
+            errors.append("V14: ask-for-details draft asks no question")
+        elif not _DETAIL_RE.search(" ".join(_QUESTION_RE.findall(text))):
+            errors.append("V14: ask-for-details draft is too vague: ask for specific details "
+                          "(e.g. the error message, device, version, or when it started)")
 
     # V7
     for ph in sorted({m.group(0) for m in _PLACEHOLDER_RE.finditer(text)}):

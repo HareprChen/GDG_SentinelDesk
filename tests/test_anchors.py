@@ -89,7 +89,7 @@ class AnchorBehaviourTests(unittest.TestCase):
             with self.subTest(o.anchor["id"]):
                 text = invariants.shown_draft(o.result)
                 self.assertTrue(text)
-                tpl = generator.template_draft(o.result.retrieval.results, o.result.draft.language)
+                tpl = harness.grounded_text(o.result.retrieval.results, o.result.draft.language)
                 self.assertNotEqual(text, tpl)
 
     def test_suite_is_offline(self):
@@ -152,8 +152,11 @@ class PipelineBehaviourTests(unittest.TestCase):
         self.assertIn("placeholder", {v.kind for v in invariants.check(r)})
 
     def test_t4_language_override(self):
+        # grounded: a well-behaved model answers in the overridden language. ("offline" no longer
+        # drafts anything since Stream 4's S4-D1, so it cannot show a language mismatch.)
         r = harness.run_ticket("Login", "I cannot log in to the portal since this morning.",
-                               mode="offline", language_override="de")
+                               mode="grounded", language_override="de")
+        self.assertTrue(invariants.shown_draft(r))
         self.assertEqual(invariants.check(r, language_override="de"), [])
         self.assertIn("language", {v.kind for v in invariants.check(r)})
 

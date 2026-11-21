@@ -57,7 +57,7 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 - **Thresholds** `tau_confidence`, `tau_retrieval`, `tau_gr1` (None = module default; for console sliders).
 - **EscalationShare** `scope` ("holdout"|"session"), `label_basis` ("predicted"|"true"), `n_tickets`, `n_escalated`, `share` (0..1), `share_by_reason` (GR code -> share; reasons can overlap). Owner S1 computes via `data.escalation_share`; S5 displays (FR-C6, FR-E2). It is a separate accessor, not a `PipelineResult` field, because `PipelineResult` is one ticket. The "true" basis (GR1 re-run on true labels, holdout only) is S1's to implement (RC8).
 - **GateDecision** `status` ("Auto-Draft Ready" | "Escalate"), `reasons: List[Reason]` (empty iff Auto-Draft Ready).
-- **DraftResult** `draft: Optional[str]`, `language`, `cited_ids`, `claims`, `valid`, `outcome` ("ok" | "model_unavailable" | "validation_failed"), `attempts`, `reasons`.
+- **DraftResult** `draft: Optional[str]`, `language`, `cited_ids`, `claims`, `valid`, `outcome` ("ok" | "needs_details" | "not_covered" | "model_unavailable" | "validation_failed"), `attempts`, `reasons`. `needs_details` = vague ticket, the draft asks for specific details, console label "Needs more info" (may cite no ticket). `not_covered` = clear ticket that past answers don't cover: no draft, reason GR4, escalates (Stream 4 decision S4-D3).
 - **PipelineResult** `ticket`, `subject_display` ("(no subject)" when blank), `triage`, `retrieval`, `gate` (final), `draft`, `draft_note` (why no draft), `timings_ms` per step, `total_ms`, `caveat`, `to_dict()`. Covers every console field in the brief.
 
 ### Split (Stream 1)
@@ -70,7 +70,7 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 - Non-str subject or body (None, or float NaN as pandas gives for empty cells) counts as empty: `clean` returns `""`, `pipeline.run` never raises. On GR7 the reasons already collected are kept and GR7 is appended (FR-E1).
 - Subject `None`/`""`/whitespace and body `None`/`""` never crash any function. Empty body leads to GR6 (and usually GR3).
 - Stream functions (`triage`, `retrieve`, `draft`) may raise on a real internal error. Only `pipeline.run` catches (GR7). `pipeline.run` never raises.
-- `draft` never raises for an LLM outage. It returns `outcome="model_unavailable"` with `draft=None`, or (Stream 4 proposal D1-b, default) a fact-free cited template draft with informational reason `FALLBACK`. That is NOT an escalation: badge, triage and precedents still show with "No draft available" (FR-C7).
+- `draft` never raises for an LLM outage. It returns `outcome="model_unavailable"`, `draft=None` and informational reason `MODEL_DOWN` ("write the reply yourself"). That is NOT an escalation: badge, triage and precedents still show with "No draft available" (FR-C7). The console offers a button "Insert ask-for-details template" that inserts `generator.ask_details_template(language)` (fixed, fact-free, en/de) for the agent to edit (Stream 4 decision S4-D1).
 - `draft` retries validation once. If it still fails it returns `outcome="validation_failed"`, `attempts=2`; `finalize` turns that into GR5.
 - The validator rejects; it never silently edits (FR-V1).
 
@@ -108,7 +108,7 @@ Any exception in the pipeline becomes `Escalate` with GR7. It never becomes an a
 7. **Language.** PLAN does it in preprocess; first_prompt puts language fields in `triage()`. Here it is in `triage()` output, plus `"unknown"` and `language_override` (new).
 8. **Thresholds.** PLAN hard-codes 0.45 and 0.35; PRD/first_prompt say set by CV on kb_train. Here: constants marked PLACEHOLDER.
 9. **GR3 definition.** PLAN: top-1 cosine < 0.35. PRD: below floor or fewer than 3 usable precedents. Retriever owns the PRD form; gate adds the cosine check.
-10. **Model-down.** PRD FR-C7: badge and precedents show, no escalation. PLAN: template fallback inside the generator. Here: both allowed; `outcome="model_unavailable"` is not an escalation.
+10. **Model-down.** PRD FR-C7: badge and precedents show, no escalation. PLAN: template fallback inside the generator. Here (Stream 4 decision S4-D1): no auto-filled draft; `outcome="model_unavailable"` is not an escalation; the console offers `ask_details_template()` behind a button.
 11. **Escalated tickets get no draft** (PLAN flow; PRD FR-C5 only needs the reason shown). Open: should the console offer a draft anyway?
 12. **PII mask.** PLAN: in the generator, in MVP. PRD: bonus SC7 / Q10. Not an interface; internal to Stream 4.
 13. **Data source.** PLAN loads from Hugging Face in `data.py`; first_prompt reads `data/raw/tickets.csv` (28,587 rows, not ~61.8k). Not an interface; Stream 1 settles.

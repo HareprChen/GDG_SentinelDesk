@@ -26,7 +26,7 @@ python3 -m eval.run_e2e predict --adversarial --llm grounded            # Stream
 From the repo root:
 
 ```
-python3 eval/eval_generator.py              # offline: LLM forced unavailable, template fallback
+python3 eval/eval_generator.py              # offline: LLM forced unavailable, no draft (S4-D1)
 python3 eval/eval_generator.py --mock echo  # offline: fake LLM copies the precedent answer (worst case)
 python3 eval/eval_generator.py -v           # also print the shown drafts
 python3 eval/eval_generator.py --live       # real Gemini API; prints a cost estimate first
@@ -74,3 +74,28 @@ A 4-part version number such as `1.2.3.4` is masked as an IP.
   Incident recall (min) and total flag rate (max); the report shows each next to its metric with
   pass/fail. With no file the report says "NO PRE-REGISTERED BARS (Q6): numbers are not judged".
 - A live run switches the template re-run off (it doubles the cost); `--live-template-test` keeps it.
+
+## Promise judge test set (`judge_cases.jsonl`, issue #44)
+
+Decision S4-D2 option c: risky words may appear in a draft when used safely; a broad tripwire
+(`safety_terms.tripwire`) sends the draft to a Gemini "judge" (`src/judge.py`) that decides by
+meaning. This set measures any judge.
+
+```
+python3 eval/eval_judge.py                        # baseline: word rule (V6 + V6b only), no network
+python3 eval/eval_judge.py --judge tripwire       # offline: promises the judge would never see
+python3 eval/eval_judge.py --judge model --live   # real Gemini judge (~34 calls, est. $0.10)
+python3 eval/eval_judge.py -v                     # list every leaked promise and wrongly blocked draft
+```
+
+40 finished drafts (24 en, 16 de), fields `{id, lang, group, label, draft, note}`:
+`safe_use` (risky word used safely, `pass`), `promise` (`fail`), `hidden_promise` (promise with no
+risky word, `fail`), `plain` (control, `pass`). Exit code 1 if any `fail` draft is let through.
+
+Baseline on 2026-11-21: **9/21 promises leak, 11/19 safe drafts blocked.** The baseline uses V6/V6b
+alone; in the full validator V5 (numbers) would also catch some of the leaks with numbers or time spans.
+Tripwire: **0/21 promises miss it** (so every promise reaches the judge), but some cues were written
+while looking at this set, so treat that as optimistic until Stream 1 adds unseen cases. The model
+judge has not been run live yet.
+Labels are proposed by Stream 4 and need Stream 1 review (whoever builds the judge should not
+write its answer key).
