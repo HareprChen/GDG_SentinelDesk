@@ -2,6 +2,7 @@
 
 import html
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -106,6 +107,7 @@ def ticket_summary(result: PipelineResult, overrides: Optional[Dict[str, str]] =
             "overall": triage.conf_overall,
         } if triage else {},
         "language": triage.language if triage else None,
+        "language_confidence": triage.language_conf if triage else None,
         "precedents": [
             {
                 "ticket_id": precedent.ticket_id,
@@ -181,13 +183,28 @@ def load_holdout_escalation_summary(path: Path = HOLDOUT_REPORT) -> Optional[dic
     """Read holdout shares from a completed, scored eval report; never scores labels here."""
     if not path.is_file():
         return None
-    with path.open(encoding="utf-8") as report_file:
-        report = json.load(report_file)
-    escalation = report["escalation_share"]
-    predicted = escalation["predicted"]
-    return {
-        "n_tickets": report["n"],
-        "share": predicted["share"],
-        "share_by_reason": predicted["by_rule"],
-        "true_gr1_share": escalation["true_gr1_share"],
-    }
+    try:
+        with path.open(encoding="utf-8") as report_file:
+            report = json.load(report_file)
+        escalation = report["escalation_share"]
+        predicted = escalation["predicted"]
+        # Reports from the development stubs must never become product metrics.
+        if report.get("stub_run") or report.get("manifest", {}).get("stub_streams"):
+            return None
+        count, by_rule = report["n"], predicted["by_rule"]
+        if type(count) is not int or count < 0 or not isinstance(by_rule, dict):
+            return None
+        shares = [predicted["share"], escalation["true_gr1_share"], *by_rule.values()]
+        if any(type(value) not in (int, float) or not math.isfinite(value)
+               or not 0 <= value <= 1 for value in shares):
+            return None
+        if not all(isinstance(code, str) for code in by_rule):
+            return None
+        return {
+            "n_tickets": report["n"],
+            "share": predicted["share"],
+            "share_by_reason": predicted["by_rule"],
+            "true_gr1_share": escalation["true_gr1_share"],
+        }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None

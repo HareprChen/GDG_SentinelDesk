@@ -12,6 +12,14 @@ The operator console judges use in the live demo. `app.py` is the Streamlit page
 
 ## Interfaces
 
+- The form exposes `Reply language` (automatic, English, German) and passes its choice through
+  `run(..., language_override=...)`. Detection and confidence remain visible separately from
+  the operator's choice. The model-down template uses that same selected language; every
+  generated draft is labelled "Draft, not sent" (FR-G1/FR-G4).
+- `load_holdout_escalation_summary` returns `None` for missing, invalid/incomplete or stub-run
+  reports. The console explains the unavailable metrics instead of crashing or showing stub
+  scores as real measurements (EV5/NV9).
+
 - `display_subject(subject) -> str`: the subject label; None, "" or whitespace shows `NO_SUBJECT` ("(no subject)", NFR-5).
 - `ticket_summary(result: PipelineResult) -> dict`: the view model. Subject, status, reasons as {code, message}, draft text and draft_note, cited_ids, type, queue, priority, confidence per head and overall, detected language, total latency and per-step timings, retrieved precedents (ticket_id, similarity, snippet), and the caveat.
 - `ticket_summary` also returns `draft_outcome`, `model_down` (True when the draft outcome is `model_unavailable`) and `draft_notes` (the draft's informational reasons, such as `MODEL_DOWN` with its cause; any `GEMINI_API_KEY` value is replaced by `[redacted]` via `redact_secrets`).
@@ -42,5 +50,7 @@ The operator console judges use in the live demo. `app.py` is the Streamlit page
 
 ## Review flags
 
-- [REVIEW NEEDED] FR-C6 still to come (#26).
-- [REVIEW NEEDED] `demo_bundle check` cannot yet confirm a real retrieval index: the retriever is still the stub on main (PR #69). Once #69 lands it checks `retriever.INDEX_PATH` and `artifacts/models` automatically; a full rehearsal needs #35's `scripts/train.py` output packed.
+- FR-C6 is implemented: language, session escalation share and the fixed caveat are visible.
+- [REVIEW NEEDED] `demo_bundle check` treats the pending retrieval stub as a required failure;
+  it cannot certify the full demo until PR #69 lands. It also requires the encoder dependency
+  when a real retriever is present. See `integration.md` for the preparation command.
