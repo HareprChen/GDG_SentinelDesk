@@ -29,6 +29,7 @@ Scores the WHOLE pipeline, through the same `TriagePipeline.run` the console use
 - Two phases on purpose (G8, NV1): `predict` refuses any holdout row with a column other than ticket_id, subject and body; `score` refuses to run before predictions and their manifest exist. Labels are read only through `data.load_holdout_labels()`.
 - A recall is never printed without its flag rate: always use `fmt_recall` (G2). A test checks every recall line in report.md.
 - The anchors' `needs` field turns a hard expectation into "pending" while that stream is still a stub. When a real module lands, its anchors become hard automatically. A new hard failure then is a real bug report for that stream, not a reason to loosen the anchor.
+- "Still a stub" means the docstring starts with STUB, **or** the module exposes `model_path()` and that file does not exist yet. Stream 2's `triage` (PR #49) dropped its STUB docstring but uses `_stub_triage` until `artifacts/triage_model.joblib` is trained, so the S2 anchors stay pending until the model exists.
 - The `escalated_draft` invariant follows the Q20 proposal (escalated tickets show no draft). If the team decides otherwise, change the invariant and this line together.
 - `harness.llm_mode` patches `generator.call_llm` and `generator.draft`. If Stream 4 renames either, the harness breaks first.
 - Offline latency excludes the model call. G6 needs a live run, which the owner approves first (NFR-9).
