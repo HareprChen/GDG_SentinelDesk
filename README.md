@@ -85,6 +85,12 @@ The app warns when the trained triage model or pre-built retrieval index is abse
 development fallback is in use. The prebuilt model/index bundle depends on #35 and must be
 prepared before an offline demo can use real trained artifacts.
 
+### Google Cloud deployment
+
+For a quick hosted demo, deploy the Streamlit container to Cloud Run. See
+[`docs/deploy-cloud-run.md`](docs/deploy-cloud-run.md) for setup, Secret Manager configuration,
+and artifact, privacy, and ephemeral-session limitations.
+
 Run the offline pipeline latency benchmark (20 calls by default; a fake model response ensures
 the draft validation path is included without external API calls):
 
