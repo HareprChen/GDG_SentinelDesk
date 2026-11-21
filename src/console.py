@@ -4,8 +4,9 @@ import json
 from pathlib import Path
 from typing import Dict, Iterable, Optional
 
-from . import data
-from .interfaces import NO_SUBJECT, PipelineResult, STATUS_ESCALATE
+from . import data, gate
+from .interfaces import (GR1, GR2, GR3, NO_SUBJECT, GateDecision, PipelineResult,
+                         STATUS_ESCALATE, Thresholds)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 HOLDOUT_REPORT = REPO_ROOT / "artifacts" / "eval" / "report.json"
@@ -72,6 +73,20 @@ def ticket_summary(result: PipelineResult, overrides: Optional[Dict[str, str]] =
         "timings_ms": result.timings_ms,
         "caveat": result.caveat,
     }
+
+
+def threshold_preview(result: PipelineResult, thresholds: Thresholds) -> GateDecision:
+    """Recompute the live gate preview without changing the saved pipeline result or metrics."""
+    if result.triage is None or result.retrieval is None:
+        return result.gate
+    adjustable = {GR1, GR2, GR3}
+    fixed_reasons = [
+        reason for reason in result.gate.reasons if reason.code not in adjustable
+    ]
+    return gate.gate(
+        result.ticket, result.triage, result.retrieval,
+        extra_reasons=fixed_reasons, thresholds=thresholds,
+    )
 
 
 def session_escalation_summary(results: Iterable[PipelineResult]) -> dict:

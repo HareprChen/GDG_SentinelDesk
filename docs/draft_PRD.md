@@ -163,7 +163,7 @@ Source: Brief s4 and s5, JB (out of scope), PD (left out), IM (not here).
 | CUT3 | Cross-lingual retrieval (SC5) | Same-language-first retrieval | proposed — for team review |
 | CUT4 | LLM generator, replaced by a fixed "acknowledge, ask for details, cite precedent ids" template per language (IM step 9 rule alternative) | Cannot invent anything; console, gate, retrieval, metrics all still work | proposed — for team review |
 | CUT5 | Confidence gate (GR2) if the reliability table is flat | GR1, GR3, GR4 remain; console says confidence is "indicative only" | proposed — for team review |
-| CUT6 | Threshold sliders for judges (see Q19). Pre-agreed time trigger from PLAN.md (Michael): if behind at 3:30, drop them. This is the earliest cut in time, although it sits below CUT5 in this list; the team sets the final order (Q2). | Thresholds stay fixed (FR-E5); no live-tuning view | proposed — for team review (from PLAN.md, Michael) |
+| CUT6 | Threshold sliders for judges (see Q19). Pre-agreed time trigger from PLAN.md (Michael): if behind at 3:30, drop them. This is the earliest cut in time, although it sits below CUT5 in this list; the team sets the final order (Q2). | Demo-only live preview; reported metrics keep fixed thresholds (FR-E5) | implemented as a demo-only view |
 | Never cut | Leakage controls (G8), claim and citation validator, holdout metrics report, GR1 | Disqualification or the core promise | proposed — for team review |
 
 ### 6.x Delivery plan (from PLAN.md, Michael)
@@ -423,7 +423,7 @@ All are open. None is answered here.
 | Q16 | Is the `version` column used anywhere? (Proposed: no, meaning unknown.) | DA s4 | open |
 | Q17 | **A. PII mask in the MVP? (from PLAN.md, Michael; extends Q10.)** PLAN: a cheap regex mask is in the MVP. This PRD: SC7 is a bonus and the first cut (CUT1). Conductor's recommendation: follow PLAN, because every ticket goes to a hosted LLM and the challenger flagged this as under-protection. Team decides. | PLAN.md; Challenger; Q10 | open (team decides) |
 | Q18 | **B. Cross-lingual retrieval in the MVP? (from PLAN.md, Michael.)** PLAN: in the MVP, free with a multilingual embedding. This PRD: bonus SC5 and cut CUT3. Conductor's recommendation: MVP only if the multilingual embedding is chosen (ST3). Team decides. | PLAN.md | open (team decides) |
-| Q19 | **C. Threshold sliders for judges? (from PLAN.md, Michael.)** PLAN: sliders let judges watch the gate react. This PRD: thresholds are fixed on `kb_train` (FR-E5). Conductor's recommendation: allow as a demo-only view; reported metrics always use the fixed thresholds; first cut (CUT6). Team decides. | PLAN.md; FR-E5 | open (team decides) |
+| Q19 | **C. Threshold sliders for judges? (from PLAN.md, Michael.)** Sliders let judges preview how the live gate responds. They are demo-only; reported metrics always use the fixed thresholds (FR-E5). First cut (CUT6). | PLAN.md; FR-E5; `docs/decisions.md` | decided: demo-only preview; metrics fixed |
 | Q20 | **D. Do escalated tickets get no draft? (from PLAN.md, Michael: "no auto-reply".)** Not stated in this PRD. Conductor's recommendation: adopt, pending the team's answer on PR #30. Team decides. | PLAN.md; PR #30 | open (team decides) |
 
 ---
