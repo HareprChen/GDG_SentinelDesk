@@ -101,6 +101,12 @@ class DraftResult:
     attempts: int              # validator attempts used (GR5 = 2 failures)
     reasons: List[Reason] = field(default_factory=list)  # GR-coded ones can only ADD escalation
     validation_ms: float = field(default=0.0, compare=False)  # cumulative across attempts
+    # "Needs review" (issue #2): on GR5 only, the last rejected draft and its validator errors,
+    # for the console to show under the Escalate badge. `draft` stays None, so the ticket still
+    # counts as "no draft shown" (Stream 6 invariant `escalated_draft`, Q20). None when the
+    # rejected draft echoed injection text (V12) or contained personal data (V13).
+    rejected_draft: Optional[str] = None
+    rejected_errors: List[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
