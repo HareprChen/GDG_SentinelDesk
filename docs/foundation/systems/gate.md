@@ -4,7 +4,7 @@
 - **Owner:** S2 (Triage & Gate)
 - **Keywords:** gate, finalize, escalate, auto-draft, GR1, GR2, GR3, GR4, GR5, GR6, threshold, tau, reasons, thin, empty subject, NaN, needs_details, not_covered
 
-> **Rule logic is real (issues #11, #12); thresholds are PLACEHOLDERS** until Stream 1's split (#3) lands and they are set by kb_train cross-validation. Interface from PR #30 (merged).
+> **Rule logic is real (issues #11, #12). GR1 and GR2 thresholds are set (team decision 2026-11-21, `docs/decisions.md`) from kb_train cross-validation.** Interface from PR #30 (merged).
 
 ## Purpose
 
@@ -16,7 +16,7 @@ Pure functions (stdlib only, no I/O) that decide Auto-Draft Ready or Escalate, w
 - `finalize(decision, draft, retrieval=None, thresholds=None) -> GateDecision`: add-only, fails closed. Adds GR5 on validation_failed, an unknown outcome, outcome ok with `valid` False or no text, no citation, a cited id not in `retrieval`, or a cited id below the retrieval floor; plus any GR-coded draft reason. Never reads the draft text. Stream 4 outcomes (S4-D3): `needs_details` gets the same checks as `ok` except that no citation is allowed; `not_covered` always escalates with GR4 (added here if the generator did not attach a GR reason).
 - `thin_description(subject, body) -> Optional[str]`: #11 helper. Plain words such as "Body is only 2 words, no subject", or None when there is enough text.
 - `rule_gr1 / rule_gr2 / rule_gr3 / rule_gr6`: single rules, exposed for tests and the eval script.
-- Constants, all PLACEHOLDERS: `CONF_FLOOR=0.45` (GR2), `RETRIEVAL_FLOOR=0.35` (GR3), `GR1_FLOOR=0.5` (GR1; `Thresholds.tau_gr1` overrides but is capped at it: a slider can make GR1 stricter, never softer, NV8), `MIN_TEXT_WORDS=5` (GR6). `MIN_PRECEDENTS=3` (GR3, FR-R1) is the PRD's rule, not a placeholder.
+- Constants: `CONF_FLOOR=0.35` (GR2, team decision), `RETRIEVAL_FLOOR=0.35` (GR3, Stream 3's call), `GR1_FLOOR=0.35` (GR1, team decision; `Thresholds.tau_gr1` overrides but is capped at it: a slider can make GR1 stricter, never softer, NV8), `MIN_TEXT_WORDS=5` (GR6; catches 0.08% of kb_train). `MIN_PRECEDENTS=3` (GR3, FR-R1) is the PRD's rule, not a placeholder.
 
 ## Connects to
 
@@ -37,4 +37,4 @@ Pure functions (stdlib only, no I/O) that decide Auto-Draft Ready or Escalate, w
 
 ## Review flags
 
-- [REVIEW NEEDED] Thresholds are placeholders; set them on kb_train CV after #3, and check what share of kb_train rows GR6 (`MIN_TEXT_WORDS`) catches before keeping 5.
+- [REVIEW NEEDED] With GR1 at 0.35 about 55% of GR1 flags are false alarms (kb_train CV precision 0.453). Anchors AN27 (keyboard after an update) and AN50 (VPN keeps disconnecting) get GR1 from the real model; that is this trade-off, not a bug. Revisit only with the team (PRD Q6).

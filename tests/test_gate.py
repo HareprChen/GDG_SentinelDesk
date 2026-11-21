@@ -57,11 +57,22 @@ class TestGR1(unittest.TestCase):
             with self.subTest(t=t):
                 self.assertNotIn(GR1, codes(gate.gate(Ticket(None, BODY), t, ret())))
 
-    def test_slider_override(self):
-        t = tri(p_high=0.4, p_incident=0.4)
+    def test_team_floor_is_035(self):
+        # Team decision 2026-11-21 from kb_train CV: GR1 fires at 0.35 on both probabilities.
+        self.assertEqual(gate.GR1_FLOOR, 0.35)
+        for p, fires in ((0.34, False), (0.35, True), (0.40, True)):
+            with self.subTest(p=p):
+                t = tri(p_high=p, p_incident=p)
+                self.assertEqual(GR1 in codes(gate.gate(Ticket(None, BODY), t, ret())), fires)
+
+    def test_slider_can_lower_but_never_raise_gr1(self):
+        t = tri(p_high=0.30, p_incident=0.30)
         self.assertNotIn(GR1, codes(gate.gate(Ticket(None, BODY), t, ret())))
-        d = gate.gate(Ticket(None, BODY), t, ret(), thresholds=Thresholds(tau_gr1=0.3))
+        d = gate.gate(Ticket(None, BODY), t, ret(), thresholds=Thresholds(tau_gr1=0.25))
         self.assertIn(GR1, codes(d))
+        hot = tri(p_high=0.40, p_incident=0.40)
+        d = gate.gate(Ticket(None, BODY), hot, ret(), thresholds=Thresholds(tau_gr1=0.99))
+        self.assertIn(GR1, codes(d))   # NV8: a slider cannot switch GR1 off
 
 
 class TestOtherRules(unittest.TestCase):
