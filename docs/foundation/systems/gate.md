@@ -14,7 +14,7 @@ Pure functions that decide Auto-Draft Ready or Escalate, with reasons. Two steps
 
 - `gate(ticket, triage, retrieval, extra_reasons=(), thresholds=None) -> GateDecision`: fixed order GR1, GR2, GR3, GR6, then extra reasons (GR4, GR8).
 - `finalize(decision, draft, retrieval=None, thresholds=None) -> GateDecision`: fails closed. Adds GR5 on validation_failed, an unknown outcome, outcome ok with `valid` False or no text, no citation, a cited id not in `retrieval`, or a cited id below the retrieval floor; plus any GR-coded draft reason.
-- Constants `CONF_FLOOR=0.45`, `RETRIEVAL_FLOOR=0.35`, `MIN_BODY_CHARS=10`, `GR1_FLOOR=0.5`: PLACEHOLDERS. `Thresholds.tau_gr1` overrides `GR1_FLOOR`.
+- Constants `CONF_FLOOR=0.45`, `RETRIEVAL_FLOOR=0.35`, `MIN_BODY_CHARS=10`, `GR1_FLOOR=0.5`: PLACEHOLDERS. `MIN_PRECEDENTS=3` (GR3, FR-R1). `Thresholds.tau_gr1` overrides `GR1_FLOOR` but is capped at it: a slider can make GR1 stricter, never softer (NV8).
 
 ## Connects to
 
@@ -28,6 +28,7 @@ Pure functions that decide Auto-Draft Ready or Escalate, with reasons. Two steps
 - `model_unavailable` is NOT an escalation (FR-C7); `validation_failed` and any draft that is not provably valid and grounded give GR5.
 - Thresholds are placeholders; tune on kb_train cross-validation only (FR-E5).
 - Empty body gives GR6 and usually GR3.
+- GR3 fires when Stream 3 sets `gr3`, or when fewer than `MIN_PRECEDENTS` (3) precedents clear the similarity floor (PRD GR3: "fewer than 3 usable precedents"). Before 2026-11-21 it only checked the top result; found by Stream 6's `gr3` invariant.
 - Status strings are exactly `Auto-Draft Ready` and `Escalate`.
 - Gate timing split differs from PLAN and first_prompt (interfaces.md item 1).
 

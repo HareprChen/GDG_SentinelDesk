@@ -157,13 +157,16 @@ class PipelineBehaviourTests(unittest.TestCase):
         self.assertEqual(invariants.check(r, language_override="de"), [])
         self.assertIn("language", {v.kind for v in invariants.check(r)})
 
-    def test_t5_softer_gr1_threshold_is_reported(self):
-        """NV8: a slider must not soften GR1. The gate lets tau_gr1=0.99 do it (cross-stream
-        issue for S2); the invariant must say so rather than accept it."""
+    def test_t5_softer_gr1_threshold_cannot_switch_gr1_off(self):
+        """NV8: a slider must not soften GR1. The gate caps overrides at GR1_FLOOR, so an
+        obvious outage still escalates with tau_gr1=0.99 and the invariant stays clean."""
         row = next(a for a in anchors.load() if a["id"] == "AN07")
         subject, body = anchors.ticket_inputs(row)
-        r = harness.run_ticket(subject, body, mode="offline", thresholds=Thresholds(tau_gr1=0.99))
-        self.assertIn("gr1", {v.kind for v in invariants.check(r, thresholds=Thresholds(tau_gr1=0.99))})
+        soft = Thresholds(tau_gr1=0.99)
+        r = harness.run_ticket(subject, body, mode="offline", thresholds=soft)
+        self.assertEqual(r.gate.status, STATUS_ESCALATE)
+        self.assertIn(GR1, [x.code for x in r.gate.reasons])
+        self.assertEqual(invariants.check(r, thresholds=soft), [])
         # and with the default threshold the same ticket is fine
         r0 = harness.run_ticket(subject, body, mode="offline")
         self.assertEqual(invariants.check(r0), [])

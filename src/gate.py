@@ -14,6 +14,7 @@ from .interfaces import (GR1, GR2, GR3, GR5, GR6, OUTCOME_MODEL_UNAVAILABLE, OUT
 CONF_FLOOR = 0.45       # PLACEHOLDER (PLAN R2). GR2.
 RETRIEVAL_FLOOR = 0.35  # PLACEHOLDER (PLAN R3). GR3.
 MIN_BODY_CHARS = 10     # PLACEHOLDER. GR6.
+MIN_PRECEDENTS = 3      # GR3 / FR-R1: fewer usable precedents than this = "no close precedent".
 GR1_FLOOR = 0.5         # PLACEHOLDER, NOT TUNED. To be set by kb_train cross-validation (FR-E5).
 _OUTCOMES = (OUTCOME_OK, OUTCOME_MODEL_UNAVAILABLE, OUTCOME_VALIDATION_FAILED)
 
@@ -30,7 +31,9 @@ def gate(ticket: Ticket, triage: TriageResult, retrieval: RetrievalResult,
     th = thresholds or Thresholds()
     tau_c = CONF_FLOOR if th.tau_confidence is None else th.tau_confidence
     tau_r = RETRIEVAL_FLOOR if th.tau_retrieval is None else th.tau_retrieval
-    tau_1 = GR1_FLOOR if th.tau_gr1 is None else th.tau_gr1
+    # A slider may make GR1 stricter (lower floor, more escalations) but never softer: the brief's
+    # mandatory rule cannot be switched off from the console (NV8, FR-E3).
+    tau_1 = GR1_FLOOR if th.tau_gr1 is None else min(th.tau_gr1, GR1_FLOOR)
     reasons = []
     # GR1 (mandatory, brief) on probabilities. AND of the two floors is a proposal; a product
     # p_high * p_incident is the open alternative (interfaces.md). Team choice.
@@ -38,9 +41,14 @@ def gate(ticket: Ticket, triage: TriageResult, retrieval: RetrievalResult,
         reasons.append(Reason(GR1, "High-priority incident: page the on-call engineer"))
     if triage.conf_overall < tau_c:
         reasons.append(Reason(GR2, "Classifier uncertain: human review"))
-    top = retrieval.results[0].similarity if retrieval.results else 0.0
-    if retrieval.gr3 or top < tau_r:
+    # GR3 (PRD 7.2, FR-R1): no close precedent = Stream 3 says so, or fewer than
+    # MIN_PRECEDENTS results clear the similarity floor.
+    usable = sum(1 for p in retrieval.results if p.similarity >= tau_r)
+    if retrieval.gr3:
         reasons.append(Reason(GR3, retrieval.gr3_reason or "No grounded precedent: not auto-drafting"))
+    elif usable < MIN_PRECEDENTS:
+        reasons.append(Reason(GR3, "Only %d close precedent%s (need %d): not auto-drafting"
+                              % (usable, "" if usable == 1 else "s", MIN_PRECEDENTS)))
     if len(clean(ticket.body)) < MIN_BODY_CHARS:
         reasons.append(Reason(GR6, "Body too thin to classify"))
     reasons.extend(extra_reasons)
