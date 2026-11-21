@@ -149,6 +149,31 @@ class TestOfflineDemo(unittest.TestCase):
             for item in app.text
         ))
 
+    def test_console_shows_outage_banner_for_three_matching_incidents(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        with mock.patch.dict(os.environ, {"SENTINEL_OFFLINE": "1"}):
+            base = pipeline.run("VPN", "The VPN service is down.")
+        triage = replace(base.triage, type="Incident")
+        results = [
+            replace(base, triage=triage, ticket=replace(
+                base.ticket, body="The VPN service is down. Ticket %d" % index))
+            for index in range(3)
+        ]
+        with mock.patch.object(pipeline, "run", side_effect=results):
+            app = AppTest.from_file(str(app_path)).run()
+            for index in range(3):
+                app.text_area[0].set_value("The VPN service is down. Ticket %d" % index)
+                app.button[0].click()
+                app.run()
+
+        self.assertFalse(app.exception)
+        self.assertTrue(any(
+            "Potential Major Incident Outage" in item.value
+            and "3 tickets" in item.value
+            and "timestamps are unavailable" in item.value
+            for item in app.warning
+        ))
+
     def test_validation_failure_keeps_triage_and_retrieval_visible(self):
         failed = DraftResult(
             None, "en", [], [], False, OUTCOME_VALIDATION_FAILED, 2,

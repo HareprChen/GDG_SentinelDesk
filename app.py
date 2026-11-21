@@ -13,8 +13,8 @@ offline.apply()  # before the model modules load, so cached model libraries stay
 from src import classifier, gate, generator, retriever  # noqa: E402
 from src.console import (  # noqa: E402
     PRIORITY_OPTIONS, QUEUE_OPTIONS, TYPE_OPTIONS, cited_draft_markdown,
-    load_holdout_escalation_summary, session_escalation_summary, threshold_preview,
-    ticket_summary,
+    load_holdout_escalation_summary, session_escalation_summary, session_outage_groups,
+    threshold_preview, ticket_summary,
 )
 from src.interfaces import Thresholds  # noqa: E402
 from src.pipeline import run  # noqa: E402
@@ -192,6 +192,14 @@ if st.session_state.latest_ticket_result is not None:
     st.caption(view["caveat"])
 
 st.divider()
+for outage in session_outage_groups(st.session_state.ticket_results):
+    st.warning(
+        "Potential Major Incident Outage: %d tickets classified as Incidents share "
+        "top precedent %s in this session. Confirm manually; ticket timestamps are "
+        "unavailable, so this is not a time-window alert."
+        % (outage["count"], outage["precedent_id"])
+    )
+
 st.subheader("Escalation share")
 session = session_escalation_summary(st.session_state.ticket_results)
 if session["n_tickets"]:
