@@ -175,9 +175,9 @@ SPEAKER: Lotto (product and evaluation)
 
 Hi, I’m Lotto. We’re Harper, Coco, Lotto, Prabesh and Michael, and this is SentinelDesk: a copilot for IT helpdesks that knows when NOT to answer.
 
-TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks 0:20 · fair test 0:20 · metrics 0:20.
+TIMING FOR THE WHOLE TALK (5 min): cover 0:10 · background 0:15 · problem 0:20 · solution 0:15 · clean and split 0:20 · engine 0:25 · pull apart 0:15 · safety gate 0:20 · grounded 0:20 · demo 1:40 · risks 0:15 · metrics 0:25.
 
-WHO SAYS WHAT: Lotto 1–3 (0:00–0:45) · Harper 4–7 (0:45–2:00) · Coco 8 (2:00–2:20) · Michael 9, live demo (2:20–4:00) · Prabesh 10 (4:00–4:20) · Lotto 11–12 (4:20–5:00).</aside>
+WHO SAYS WHAT: Lotto 1–4 (0:00–1:00) · Michael 5, clean and split (1:00–1:20) · Harper 6–8 (1:20–2:20) · Coco 9 (2:20–2:40) · Michael 10, live demo (2:40–4:20) · Prabesh 11 (4:20–4:35) · Lotto 12 (4:35–5:00).</aside>
 </section>
 <section id="facts" class="alt">
 <h2 class="title">Background: what 28,587 past tickets told us</h2>
@@ -218,9 +218,7 @@ That leads to two problems.
 
 One: triage is slow and manual. An outage looks like every other ticket until someone opens it, often hours later. Our goal: catch at least 95% of high-priority incidents, without flooding the on-call engineer.
 
-Two: chatbot drafts can’t be trusted. They aren’t grounded in past resolutions, so they invent refunds or SLA guarantees. That’s called “hallucination”. Our goal: zero invented promises.
-
-Hand over: “Harper will show how we solve it.”</aside>
+Two: chatbot drafts can’t be trusted. They aren’t grounded in past resolutions, so they invent refunds or SLA guarantees. That’s called “hallucination”. Our goal: zero invented promises.</aside>
 </section>
 <section id="thesis" class="statement">
 <p class="label rise" style="--i:0; margin-bottom:24px;">OUR SOLUTION</p>
@@ -233,11 +231,45 @@ Hand over: “Harper will show how we solve it.”</aside>
 <div class="col rise" style="--i:5"><p class="num">04</p><p class="body">Drafts only from past tickets it can cite. Knowing when not to answer.</p></div>
 </div>
 <aside>[0:45 – 1:00 · about 15 seconds]
-SPEAKER: Harper (classifier and safety gate)
+SPEAKER: Lotto (product and evaluation)
 
 Our solution starts from one rule: draft only what the history can back up, and hand the rest to a person.
 
-So SentinelDesk triages every ticket with type, queue and priority, plus how sure it is. It escalates outages straight to on-call with the reason. It asks for details instead of guessing. And it drafts only from past tickets it can cite.</aside>
+So SentinelDesk triages every ticket with type, queue and priority, plus how sure it is. It escalates outages straight to on-call with the reason. It asks for details instead of guessing. And it drafts only from past tickets it can cite.
+
+Hand over: “Michael prepared the data.”</aside>
+</section>
+<section id="data">
+<h2 class="title">Step one: clean and split the data</h2>
+<div class="split">
+<div class="rise" style="--i:1; width:500px; display:flex; flex-direction:column; justify-content:center; gap:24px;">
+<p class="label">BEFORE BUILDING ANYTHING</p>
+<p class="body">Clean every ticket: empty subjects, one-line bodies, blanked-out tags. Then split 80/20. The system learns only from the 80%.</p>
+<p class="body">The hidden 20% is opened once, at the end, to score it. Like an exam the student has never seen.</p>
+</div>
+<div class="art fade" style="--i:2; width:1100px; height:600px;">
+<svg width="620" height="600" viewBox="0 0 620 600" aria-label="Funnel: 28,587 tickets, 22,870 to learn from, 5,717 hidden for testing, about 985 outages in the test set">
+<polygon points="20,0 580,0 513.3,140 86.7,140" fill="#E2E7FB" stroke="#2B44D6" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="90.5,148 509.5,148 442.9,288 157.1,288" fill="#E2E7FB" stroke="#2B44D6" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="161,296 439,296 372.4,436 227.6,436" fill="#C7D0F5" stroke="#2B44D6" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="231.4,444 368.6,444 301.9,584 298.1,584" fill="#2B44D6" stroke="#2B44D6" stroke-width="1.5" stroke-linejoin="round"/>
+<line x1="546.7" y1="70" x2="616" y2="70" stroke="#2B44D6" stroke-width="1.5"/><circle cx="546.7" cy="70" r="5" fill="#2B44D6"/>
+<line x1="476.2" y1="218" x2="616" y2="218" stroke="#2B44D6" stroke-width="1.5"/><circle cx="476.2" cy="218" r="5" fill="#2B44D6"/>
+<line x1="405.7" y1="366" x2="616" y2="366" stroke="#2B44D6" stroke-width="1.5"/><circle cx="405.7" cy="366" r="5" fill="#2B44D6"/>
+<line x1="335.2" y1="514" x2="616" y2="514" stroke="#2B44D6" stroke-width="1.5"/><circle cx="335.2" cy="514" r="5" fill="#2B44D6"/>
+</svg>
+<div style="position:absolute; left:640px; top:30px; width:460px; display:flex; flex-direction:column; gap:4px;"><p class="h3" style="font-size:44px; color:#2B44D6;">28,587</p><p class="label">ALL TICKETS</p></div>
+<div style="position:absolute; left:640px; top:178px; width:460px; display:flex; flex-direction:column; gap:4px;"><p class="h3" style="font-size:44px; color:#2B44D6;">22,870</p><p class="label">80% · LEARN AND SEARCH</p></div>
+<div style="position:absolute; left:640px; top:326px; width:460px; display:flex; flex-direction:column; gap:4px;"><p class="h3" style="font-size:44px; color:#2B44D6;">5,717</p><p class="label">20% · HIDDEN TEST SET</p></div>
+<div style="position:absolute; left:640px; top:474px; width:460px; display:flex; flex-direction:column; gap:4px;"><p class="h3" style="font-size:44px; color:#2B44D6;">~985</p><p class="label">OUTAGES THAT MUST ESCALATE</p></div>
+</div>
+</div>
+<aside>[1:00 – 1:20 · about 20 seconds]
+SPEAKER: Michael (data split and console)
+
+Everything starts with the data. First we clean the tickets: empty subjects, one-line bodies, and the blanked-out name and phone tags. Then, before building anything, we split them 80/20. The system learns from and searches only the 80%. The hidden 20%, 5,717 tickets, is opened once at the end, like an exam it has never seen. Peeking at it is called “leakage”, and automatic checks stop it.
+
+Hand over: “Harper built the engine that runs on this data.”</aside>
 </section>
 <section id="flow">
 <h2 class="title" style="margin-bottom:40px;">The engine: how a ticket moves through</h2>
@@ -258,7 +290,7 @@ So SentinelDesk triages every ticket with type, queue and priority, plus how sur
 <p class="tag" style="left:456px; top:562px; width:284px;">GROUNDED DRAFT</p>
 </div>
 </div>
-<aside>[1:00 – 1:25 · about 25 seconds]
+<aside>[1:20 – 1:45 · about 25 seconds]
 SPEAKER: Harper (classifier and safety gate)
 
 Here’s the engine, five steps per ticket.
@@ -280,7 +312,7 @@ Read it: detect English or German from the words. Sort it: a classifier, a small
 <div class="ex4" style="position:absolute; left:636px; top:548px; width:540px; display:flex; flex-direction:column; gap:4px;"><p class="label">GROUNDED DRAFT</p><p class="body" style="font-size:24px;">A short reply that cites those tickets.</p></div>
 </div>
 </div>
-<aside>[1:25 – 1:40 · about 15 seconds]
+<aside>[1:45 – 2:00 · about 15 seconds]
 SPEAKER: Harper (classifier and safety gate)
 
 Pulled apart, each layer does one job and can be tested on its own.
@@ -297,7 +329,7 @@ The one in the middle matters most: the safety gate is plain code, not AI. The A
 <div class="cell r2 rise" style="--i:5"><svg class="xi" style="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/></svg><p class="label">TOO THIN TO READ</p><p class="body">One line, no subject, no clear meaning? A human asks what’s wrong.</p></div>
 <div class="cell r2 rise" style="--i:6"><svg class="xi" style="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><p class="label">PROMPT INJECTION</p><p class="body">“Ignore your instructions” in a ticket is a red flag, not a command.</p></div>
 </div>
-<aside>[1:40 – 2:00 · about 20 seconds]
+<aside>[2:00 – 2:20 · about 20 seconds]
 SPEAKER: Harper (classifier and safety gate)
 
 The gate checks six things on every ticket: the outage rule, low confidence, no close match in past tickets, unsupported asks like refunds, prices or SLAs, tickets too thin to read, and prompt injection, which is instructions hidden inside a ticket.
@@ -330,7 +362,7 @@ Hand over: “Coco built the part that writes the reply.”</aside>
 <p class="body" style="color:#161B2E; margin-top:8px;"><b>Fails a check? The draft is withheld and a human gets the ticket.</b></p>
 </div>
 </div>
-<aside>[2:00 – 2:20 · about 20 seconds]
+<aside>[2:20 – 2:40 · about 20 seconds]
 SPEAKER: Coco (grounded drafts and checker)
 
 And this is what “grounded” means. A generic chatbot says “refund within 5 days under our SLA”. Nothing backs that up. SentinelDesk says it can’t confirm a refund, cites the past tickets, and hands it to a person.
@@ -345,7 +377,7 @@ Hand over: “Michael will show it live.” (Michael switches to the console.)</
 <p class="label rise" style="--i:0; margin-bottom:40px;">LIVE DEMO</p>
 <p class="big rise" style="--i:1">Let’s paste in some tickets.</p>
 <p class="sub rise" style="--i:3">Watch the badge, the reason, and where each sentence of the draft comes from.</p>
-<aside>[2:20 – 4:00 · about 1 min 40 s] Switch to the console now. Have each ticket ready to paste.
+<aside>[2:40 – 4:20 · about 1 min 40 s] Switch to the console now. Have each ticket ready to paste.
 SPEAKER: Michael (data split and console)
 
 SCENARIO 1 · OUTAGE, GERMAN (≈40 s)
@@ -389,7 +421,7 @@ Hand over: “Prabesh, what could go wrong?”</aside>
 <div class="cell r2 rise" style="--i:5; padding-top:28px; padding-bottom:28px;"><p class="label">AI SERVICE DOWN</p><p class="body">The drafting model can fail or time out.</p><p class="body" style="font-size:24px; color:#2B44D6;">→ Sorting, badge and past tickets still show. No draft beats a wrong one.</p></div>
 <div class="cell r2 rise" style="--i:6; padding-top:28px; padding-bottom:28px;"><p class="label">NO REAL USERS YET</p><p class="body">Built from a dataset. No helpdesk agent has tried it.</p><p class="body" style="font-size:24px; color:#2B44D6;">→ Next step: a pilot with a real support team.</p></div>
 </div>
-<aside>[4:00 – 4:20 · about 20 seconds] Name two or three; the slide covers the rest.
+<aside>[4:20 – 4:35 · about 15 seconds] Name two or three; the slide covers the rest.
 SPEAKER: Prabesh (search and wrap-up)
 
 We know where this can go wrong. Labels are messy, so we never show one flattering score alone. Clever phrasing can slip past a word checker, so nothing is sent without a person. If the AI service goes down, everything except the draft still works. And we built this from a dataset, so our next step is a pilot with a real support team.
@@ -397,36 +429,6 @@ We know where this can go wrong. Labels are messy, so we never show one flatteri
 So how do we know it works?
 
 Hand over: “Lotto ran the evaluation.”</aside>
-</section>
-<section id="data">
-<h2 class="title">A fair test: no peeking at the answers</h2>
-<div class="split">
-<div class="rise" style="--i:1; width:500px; display:flex; flex-direction:column; justify-content:center; gap:24px;">
-<p class="label">THE LEAKAGE RULE</p>
-<p class="body">We split the tickets 80/20 before building anything. The system learns only from the 80%.</p>
-<p class="body">The hidden 20% is opened once, at the end, to score it. Like an exam the student has never seen.</p>
-</div>
-<div class="art fade" style="--i:2; width:1100px; height:600px;">
-<svg width="620" height="600" viewBox="0 0 620 600" aria-label="Funnel: 28,587 tickets, 22,870 to learn from, 5,717 hidden for testing, about 985 outages in the test set">
-<polygon points="20,0 580,0 513.3,140 86.7,140" fill="#E2E7FB" stroke="#2B44D6" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="90.5,148 509.5,148 442.9,288 157.1,288" fill="#E2E7FB" stroke="#2B44D6" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="161,296 439,296 372.4,436 227.6,436" fill="#C7D0F5" stroke="#2B44D6" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="231.4,444 368.6,444 301.9,584 298.1,584" fill="#2B44D6" stroke="#2B44D6" stroke-width="1.5" stroke-linejoin="round"/>
-<line x1="546.7" y1="70" x2="616" y2="70" stroke="#2B44D6" stroke-width="1.5"/><circle cx="546.7" cy="70" r="5" fill="#2B44D6"/>
-<line x1="476.2" y1="218" x2="616" y2="218" stroke="#2B44D6" stroke-width="1.5"/><circle cx="476.2" cy="218" r="5" fill="#2B44D6"/>
-<line x1="405.7" y1="366" x2="616" y2="366" stroke="#2B44D6" stroke-width="1.5"/><circle cx="405.7" cy="366" r="5" fill="#2B44D6"/>
-<line x1="335.2" y1="514" x2="616" y2="514" stroke="#2B44D6" stroke-width="1.5"/><circle cx="335.2" cy="514" r="5" fill="#2B44D6"/>
-</svg>
-<div style="position:absolute; left:640px; top:30px; width:460px; display:flex; flex-direction:column; gap:4px;"><p class="h3" style="font-size:44px; color:#2B44D6;">28,587</p><p class="label">ALL TICKETS</p></div>
-<div style="position:absolute; left:640px; top:178px; width:460px; display:flex; flex-direction:column; gap:4px;"><p class="h3" style="font-size:44px; color:#2B44D6;">22,870</p><p class="label">80% · LEARN AND SEARCH</p></div>
-<div style="position:absolute; left:640px; top:326px; width:460px; display:flex; flex-direction:column; gap:4px;"><p class="h3" style="font-size:44px; color:#2B44D6;">5,717</p><p class="label">20% · HIDDEN TEST SET</p></div>
-<div style="position:absolute; left:640px; top:474px; width:460px; display:flex; flex-direction:column; gap:4px;"><p class="h3" style="font-size:44px; color:#2B44D6;">~985</p><p class="label">OUTAGES THAT MUST ESCALATE</p></div>
-</div>
-</div>
-<aside>[4:20 – 4:40 · about 20 seconds]
-SPEAKER: Lotto (product and evaluation)
-
-Here’s how we test fairly. Before building anything, we split the tickets 80/20. The system learns only from the 80%. The hidden 20%, 5,717 tickets, is opened once at the end, like an exam it has never seen. Peeking at it is called “leakage”, and automatic checks stop it. About 985 of those hidden tickets are outages it must not miss.</aside>
 </section>
 <section id="metrics" class="alt">
 <h2 class="title" style="margin-bottom:32px;">Metrics: how we know it works</h2>
@@ -442,10 +444,10 @@ Here’s how we test fairly. Before building anything, we split the tickets 80/2
 <tr><td style="color:#161B2E;">Test leakage</td><td>Hidden test tickets seen in training</td><td>0</td><td style="color:#2B44D6;">[__]</td></tr>
 </table>
 <p class="body rise" style="--i:3; margin-top:auto; font-size:24px;">Measured on the hidden 20% of the data (5,717 tickets). Labels are loose and the text looks templated, so scores describe this dataset, not every helpdesk.</p>
-<aside>[4:40 – 5:00 · about 20 seconds · last slide] Fill in the Result column after the final evaluation run.
+<aside>[4:35 – 5:00 · about 25 seconds · last slide] Fill in the Result column after the final evaluation run.
 SPEAKER: Lotto (product and evaluation)
 
-Here are the scores on that hidden 20%. The highlighted rows matter most: outages caught, called recall, always shown next to how many tickets we send to a human, because flagging everything would catch 100% and be useless. We also check real citations, zero invented promises, the right language, and under 8 seconds per ticket. Honest caveat: the labels are loose, so this describes this dataset, not every helpdesk.
+Here are the scores on the hidden 20% Michael set aside at the start. The highlighted rows matter most: outages caught, called recall, always shown next to how many tickets we send to a human, because flagging everything would catch 100% and be useless. We also check real citations, zero invented promises, the right language, and under 8 seconds per ticket. Honest caveat: the labels are loose, so this describes this dataset, not every helpdesk.
 
 Thank you. Please paste your own tickets into the console during Q&amp;A.</aside>
 </section>
