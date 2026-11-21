@@ -19,22 +19,26 @@ class TriagePipeline:
         """Full path. Order: clean -> triage (incl. language) -> retrieve -> detectors -> gate ->
         draft (only if Auto-Draft Ready) -> finalize. Safe for any subject/body input."""
         t0 = time.perf_counter()
-        timings = {}
+        timings = {name: 0.0 for name in (
+            "clean", "language", "classify", "retrieve", "gate", "draft", "validate", "finalize")}
         # pandas reads empty cells as float NaN: anything that is not a str counts as empty.
         ticket = Ticket(subject=subject if isinstance(subject, str) else None,
                         body=body if isinstance(body, str) else "")
-        subj_clean = data.clean(subject)
-        subject_display = subj_clean if subj_clean else NO_SUBJECT
+        subject_display = NO_SUBJECT
         tri = ret = drf = decision = None
         note = None
         try:
             t = time.perf_counter()
+            subj_clean = data.clean(subject)
+            subject_display = subj_clean if subj_clean else NO_SUBJECT
             text = data.ticket_text(subject, body)
             timings["clean"] = (time.perf_counter() - t) * 1000
 
             t = time.perf_counter()
             tri = triage_mod.triage(subject, body)
-            timings["triage"] = (time.perf_counter() - t) * 1000
+            triage_ms = (time.perf_counter() - t) * 1000
+            timings["language"] = min(triage_ms, tri.language_ms)
+            timings["classify"] = max(0.0, triage_ms - timings["language"])
             lang = language_override or tri.language
 
             t = time.perf_counter()
@@ -50,7 +54,9 @@ class TriagePipeline:
             if decision.status == STATUS_AUTO:
                 t = time.perf_counter()
                 drf = generator.draft(ticket, ret.results, lang)
-                timings["draft"] = (time.perf_counter() - t) * 1000
+                draft_and_validate_ms = (time.perf_counter() - t) * 1000
+                timings["validate"] = min(draft_and_validate_ms, drf.validation_ms)
+                timings["draft"] = max(0.0, draft_and_validate_ms - timings["validate"])
             else:
                 note = "Draft withheld: escalated before drafting"
 

@@ -3,6 +3,7 @@ triage() uses the trained classifier (src/classifier.py) when its model file exi
 Inputs are subject and body ONLY (FR-T2). Never reads the dataset's `language` column.
 """
 import re
+import time
 from typing import Optional, Tuple
 
 from .data import clean, ticket_text
@@ -111,7 +112,11 @@ def triage(subject: Optional[str], body: Optional[str]) -> TriageResult:
         if _MODEL is None or _MODEL_FROM != path:
             from . import classifier
             _MODEL, _MODEL_FROM = classifier.load(path), path
-        return _MODEL.predict(subject, body)
+        started = time.perf_counter()
+        result = _MODEL.predict(subject, body)
+        total_ms = (time.perf_counter() - started) * 1000
+        return result.__class__(
+            **dict(result.__dict__, classify_ms=max(0.0, total_ms - result.language_ms)))
     return _stub_triage(subject, body)
 
 
@@ -119,7 +124,10 @@ def _stub_triage(subject: Optional[str], body: Optional[str]) -> TriageResult:
     """STUB (fake values), used only while no trained model exists.
     Demo hook: body containing 'outage' or 'ausfall' returns high + Incident so GR1 can be seen."""
     text = ticket_text(subject, body)
+    started = time.perf_counter()
     lang, lang_conf = detect_language(text)
+    language_ms = (time.perf_counter() - started) * 1000
+    started = time.perf_counter()
     low = text.lower()
     hot = "outage" in low or "ausfall" in low
     return TriageResult(
@@ -128,4 +136,6 @@ def _stub_triage(subject: Optional[str], body: Optional[str]) -> TriageResult:
         priority="high" if hot else "medium",
         conf_type=0.80, conf_queue=0.70, conf_priority=0.75, conf_overall=0.70,
         language=lang, language_conf=lang_conf,
-        p_high=0.90 if hot else 0.20, p_incident=0.90 if hot else 0.10)
+        p_high=0.90 if hot else 0.20, p_incident=0.90 if hot else 0.10,
+        language_ms=language_ms,
+        classify_ms=(time.perf_counter() - started) * 1000)
