@@ -18,7 +18,7 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 | data | data, clean, ticket_text, kb_train, holdout, leakage | systems/data.md | 2026-11-21 | S1 |
 | triage | triage, classify, type, queue, priority, confidence, language | systems/triage.md | 2026-11-21 | S2 |
 | retriever | retrieve, precedent, similarity, index, embedding, GR3 | systems/retriever.md | 2026-11-21 | S3 |
-| gate | gate, finalize, escalate, auto-draft, GR1, GR2, GR5, GR6, threshold | systems/gate.md | 2026-11-21 | S2 |
+| gate | gate, finalize, escalate, auto-draft, GR1, GR2, GR5, GR6, threshold, thin, empty subject | systems/gate.md | 2026-11-21 | S2 |
 | generator | generator, draft, LLM, citation, validator, GR4, GR8, injection | systems/generator.md | 2026-11-21 | S4 |
 | pipeline | pipeline, run, orchestrator, console, timings, GR7 | systems/pipeline.md | 2026-11-21 | S5 |
 | interfaces | interfaces, contract, handoff, types, Ticket, Reason, GateDecision | systems/interfaces.md | 2026-11-21 | all streams |
@@ -44,4 +44,5 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 
 ## Open flags
 
+- systems/gate.md: [REVIEW NEEDED] rule logic is real (#11, #12); thresholds stay placeholders until kb_train CV after #3.
 - systems/*.md (all seven): [REVIEW NEEDED] docs reflect STUBS from issue #2; re-check when real modules land and the team agrees.
