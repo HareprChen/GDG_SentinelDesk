@@ -9,12 +9,16 @@ Format and rules: the Foundation reference in the Counterpoint plugin (`foundati
 
 Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirmation)
 
-> **Everything below reflects STUBS** (proposed interfaces, issue #2). The team has not yet agreed. Owners are streams S1 to S6 from `interfaces.md` (S6 added by PRD section 7.6); named people are not yet recorded.
+> Data, classifier, language detection, gate, generator, console, evaluation and multilingual
+> retrieval are implemented. Integration readiness
+> and artifact preparation are documented in `systems/integration.md`; human PRD acceptance
+> and the pending retrieval review are not implied by implementation status.
 
 ## Systems
 
 | System | Keywords | Doc | Last reviewed | Owner |
 |---|---|---|---|---|
+| integration | setup, train.py, artifacts, readiness, stream handoff, PR69 | systems/integration.md | 2026-11-21 | S5 |
 | data | data, clean, ticket_text, kb_train, holdout, leakage | systems/data.md | 2026-11-21 | S1 |
 | triage | triage, classify, type, queue, priority, confidence, language | systems/triage.md | 2026-11-21 | S2 |
 | classifier | classifier, train, model, TF-IDF, logistic regression, calibration, p_high, p_incident, artifacts | systems/classifier.md | 2026-11-21 | S2 |
@@ -55,4 +59,4 @@ Last reviewed: 2026-11-21 by foundation-keeper (drafted, awaiting human confirma
 
 - systems/gate.md: [REVIEW NEEDED] GR1 0.35 / GR2 0.35 decided 2026-11-21; GR1 false alarms (about 55% of flags) are the accepted trade-off.
 - systems/classifier.md: [REVIEW NEEDED] the trained model file is local only; the demo machine must train it or receive it (S5 #27).
-- systems/*.md (all seven): [REVIEW NEEDED] docs reflect STUBS from issue #2; re-check when real modules land and the team agrees.
+- systems/retriever.md: [REVIEW NEEDED] PR #69 implements retrieval; full artifact preparation, rehearsal and the human usefulness review remain required.

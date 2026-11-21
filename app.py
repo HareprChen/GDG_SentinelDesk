@@ -56,6 +56,10 @@ with st.form("ticket_form"):
         height=180,
         placeholder="Paste the customer's ticket body here...",
     )
+    reply_language = st.selectbox(
+        "Reply language", ("Detect automatically", "English", "German"),
+        help="Choose a language if the ticket is mixed or automatic detection is uncertain.",
+    )
     submitted = st.form_submit_button("Submit ticket", use_container_width=True)
 
 if submitted:
@@ -63,9 +67,11 @@ if submitted:
         st.warning("Enter a ticket body before submitting.")
     else:
         with st.spinner("Running SentinelDesk..."):
-            result = run(subject or None, body)
+            language_override = {"English": "en", "German": "de"}.get(reply_language)
+            result = run(subject or None, body, language_override=language_override)
         st.session_state.ticket_results.append(result)
         st.session_state.latest_ticket_result = result
+        st.session_state.latest_reply_language = language_override
         st.session_state.pop("reply_editor", None)
 
 if st.session_state.latest_ticket_result is not None:
@@ -133,6 +139,15 @@ if st.session_state.latest_ticket_result is not None:
         column.metric(label, "%.1f%%" % (score * 100) if score is not None else "Unavailable")
 
     st.caption("Detected language: %s" % (view["language"] or "unknown"))
+    language_conf = view["language_confidence"]
+    if language_conf is not None:
+        st.caption("Language detection confidence: %.1f%%" % (language_conf * 100))
+    chosen_language = st.session_state.get("latest_reply_language")
+    if chosen_language:
+        st.caption("Reply language selected by operator: %s" % chosen_language)
+    elif view["language"] == "unknown":
+        st.warning("Language is unclear. Select English or German above and submit again. "
+                   "Automatic drafting uses English when detection is uncertain.")
     st.metric("Total latency", "%.1f ms" % view["latency_ms"])
     timing_rows = [
         {"Step": step.replace("_", " ").title(),
@@ -157,6 +172,7 @@ if st.session_state.latest_ticket_result is not None:
         st.info("No precedents were retrieved.")
 
     st.subheader("Generated draft")
+    st.caption("Draft, not sent. Review the reply and its cited evidence before using it.")
     if view["draft"]:
         st.markdown(cited_draft_markdown(view["draft"], view["cited_ids"]))
         if view["cited_ids"]:
@@ -182,7 +198,7 @@ if st.session_state.latest_ticket_result is not None:
         for note in view["draft_notes"]:
             st.caption("%s: %s" % (note["code"], note["message"]))
         st.button("Insert ask-for-details template", on_click=insert_ask_details_template,
-                  args=(view["language"],))
+                  args=(chosen_language or view["language"],))
         st.text_area("Your reply (not sent from here)", key="reply_editor", height=140)
     else:
         st.info(view["draft_note"] or "Draft withheld")
@@ -224,7 +240,8 @@ else:
 st.markdown("**Holdout evaluation share**")
 holdout = load_holdout_escalation_summary()
 if holdout is None:
-    st.info("No scored holdout report found. Run `python3 -m eval.run_e2e predict` and then "
+    st.info("No usable scored holdout report found (missing, invalid, or generated with stubs). "
+            "Run `python3 -m eval.run_e2e predict` and then "
             "`python3 -m eval.run_e2e score` to make holdout shares available.")
 else:
     total_col, true_col = st.columns(2)

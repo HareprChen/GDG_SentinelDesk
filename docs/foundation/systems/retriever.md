@@ -122,15 +122,19 @@ provide their own explicit source identity under the same S1 validation contract
 
 Review-fix verification: an isolated source snapshot with no `data/` or `artifacts/`,
 normal project/requirements dependencies, and neither `sentence_transformers` nor `torch`
-installed passed **415 tests, 2 skipped, 516 subtests** with sockets blocked. The snapshot
+installed passed **423 tests, 2 skipped, 516 subtests** with sockets blocked. The snapshot
 still had no runtime data/artifacts after the run. This is the fresh-checkout result; it is
 separate from the earlier artifact-backed semantic smoke and anchor results above. The
 two skips are the opt-in E5 smoke and the canonical raw-file integration check. The same
-clean snapshot also passed unittest discovery: 344 tests run, one raw-file check skipped.
-The branch includes main through `0905a18`; language-drafting, model-down, rehearsal and new console
+clean snapshot also passed unittest discovery: 352 tests run, one raw-file check skipped.
+The branch includes main through `12076d7`; language-drafting, model-down, rehearsal and new console
 tests use the same scoped dependencies. Model-down tests retain the real generator/client
 path so their timeout and retry checks remain meaningful.
 
 The merged quickstart and demo runbook include the RAG build step and Python 3.12+ requirement.
 Cloud Run docs disclose that its current image still needs RAG dependencies and prepared
 artifacts; it cannot supply placeholder retrieval when those are absent.
+
+The `12076d7` integration preserves the full artifact-preparation command, reply-language
+handoff and invalid-report safeguards. README and Foundation docs describe the real builder
+and its dependencies instead of the former pending-stub setup.

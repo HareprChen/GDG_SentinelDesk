@@ -12,6 +12,14 @@ The operator console judges use in the live demo. `app.py` is the Streamlit page
 
 ## Interfaces
 
+- The form exposes `Reply language` (automatic, English, German) and passes its choice through
+  `run(..., language_override=...)`. Detection and confidence remain visible separately from
+  the operator's choice. The model-down template uses that same selected language; every
+  generated draft is labelled "Draft, not sent" (FR-G1/FR-G4).
+- `load_holdout_escalation_summary` returns `None` for missing, invalid/incomplete or stub-run
+  reports. The console explains the unavailable metrics instead of crashing or showing stub
+  scores as real measurements (EV5/NV9).
+
 - `display_subject(subject) -> str`: the subject label; None, "" or whitespace shows `NO_SUBJECT` ("(no subject)", NFR-5).
 - `ticket_summary(result: PipelineResult) -> dict`: the view model. Subject, status, reasons as {code, message}, draft text and draft_note, cited_ids, type, queue, priority, confidence per head and overall, detected language, total latency and per-step timings, retrieved precedents (ticket_id, similarity, snippet), and the caveat.
 - `ticket_summary` also returns `draft_outcome`, `model_down` (True when the draft outcome is `model_unavailable`) and `draft_notes` (the draft's informational reasons, such as `MODEL_DOWN` with its cause; any `GEMINI_API_KEY` value is replaced by `[redacted]` via `redact_secrets`).
@@ -36,11 +44,14 @@ The operator console judges use in the live demo. `app.py` is the Streamlit page
 - **Worst case before the model-down screen:** the draft call has an 8 s timeout (`generator.TIMEOUT_S`) and one retry, so a hung model costs about 16 s; an unplugged network (connection refused, DNS failure) fails in well under a second. google-genai 3.6.1 does not retry on its own when `retry_options` is unset; `tests/test_model_down.py` pins that, so an SDK upgrade that adds hidden retries fails the test.
 - A missing `GEMINI_API_KEY` or `google-genai` is not retried (one attempt).
 - The bundle contains the CC-BY-NC-4.0 dataset. Never commit it; share it as a release asset or a file only if the team agrees.
-- Streamlit is pinned in both `requirements.txt` and the `console` extra. Install the requirements and run `SENTINEL_OFFLINE=1 streamlit run app.py` to cold-start without network access; triage has a development fallback if its model is absent. Retrieval fails closed through GR7 when its index or cached encoder is unavailable. The warning uses `retriever.index_path()` so `SENTINEL_RAG_INDEX` is respected. Install `requirements-rag.txt` and run `python -m src.retriever build` while online before the offline demo; see README. Building and packaging the trained classifier remains dependent on #35.
+- Streamlit is pinned in both `requirements.txt` and the `console` extra. Install the requirements and run `SENTINEL_OFFLINE=1 streamlit run app.py` to cold-start without network access; triage has a development fallback if its model is absent. Retrieval fails closed through GR7 when its index or cached encoder is unavailable. The warning uses `retriever.index_path()` so `SENTINEL_RAG_INDEX` is respected. Install `requirements-rag.txt` and run `python -m src.retriever build` while online before the offline demo; see README. Use `python scripts/train.py` to prepare both the classifier and retrieval artifacts (#35).
 - The console must call the same `run` the evaluation uses. Never add a second code path here (NFR-14).
 - An empty body is stopped in the form with a warning, so the pipeline's GR6 path is not reachable from the UI. That's fine for operators; test GR6 through `run` directly.
 
 ## Review flags
 
-- [REVIEW NEEDED] FR-C6 still to come (#26).
-- [REVIEW NEEDED] `demo_bundle check` checks the real retrieval index and embedding cache on this branch (PR #69), then exercises retrieval with its offline smoke ticket. A full rehearsal still needs the trained classifier from #35 packed alongside the retrieval artifacts.
+- FR-C6 is implemented: language, session escalation share and the fixed caveat are visible.
+- [REVIEW NEEDED] `demo_bundle check` checks the real retrieval index, encoder dependency and
+  embedding cache, then exercises retrieval with an offline smoke ticket. Full preparation
+  uses `python scripts/train.py`; a full rehearsal needs its classifier and retrieval artifacts.
+  See `integration.md` for the preparation command.

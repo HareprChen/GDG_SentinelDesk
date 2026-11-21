@@ -91,7 +91,12 @@ def file_checks() -> List[Check]:
     for name in ("kb_train.csv", "test.csv"):
         checks.append(_file_check("split " + name, split.PROCESSED_DIR / name))
     if manifest_path.is_file():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if not isinstance(manifest, dict):
+                manifest = {}
+        except (ValueError, OSError):
+            manifest = {}
         ok = manifest.get("split_hash_sha256") == split.CANONICAL_SPLIT_HASH
         checks.append(Check("split manifest", ok, "split hash %s" % (
             "matches the canonical split" if ok else "differs from the canonical split")))
@@ -104,12 +109,13 @@ def file_checks() -> List[Check]:
     index_path = getattr(retriever, "INDEX_PATH", None)
     if index_path is None:
         checks.append(Check("retrieval index", False, "retriever is still the stub (#13, #69); "
-                            "precedents are fake", required=False))
+                            "precedents are fake; wait for the retrieval integration"))
     else:
         index_path = Path(os.environ.get("SENTINEL_RAG_INDEX", str(index_path)))
         checks.append(_file_check("retrieval index", index_path,
                                   note=" (python -m src.retriever build)"))
     if getattr(retriever, "MODEL_NAME", None):
+        checks.append(_import_check("sentence_transformers", True, "retrieval query encoder"))
         cache = Path(os.environ.get("SENTINEL_RAG_MODEL_CACHE", str(REPO / "artifacts" / "models")))
         has_files = cache.is_dir() and any(p.is_file() for p in cache.rglob("*"))
         checks.append(Check("embedding model cache", has_files, "%s %s" % (

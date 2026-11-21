@@ -2,74 +2,52 @@
 
 SentinelDesk is a support-ticket triage, retrieval, and grounded-reply pipeline.
 
-## Quickstart (judges: clone and run)
+## Quickstart and integration status
+
+All streams use `src.pipeline.TriagePipeline`, including Stream 3's persisted multilingual
+retrieval. Prepare the real classifier, retrieval index and cached weights before a demo.
+Missing or invalid retrieval artifacts cause GR7 escalation with no precedents or draft;
+there is no placeholder fallback.
 
 Use Python 3.12+ for the pinned RAG dependencies and allow several GB for packages, data and
-embedding weights. The RAG contract suite was verified on Python 3.12 without model downloads.
+embedding weights. Clone the repository and prepare the artifacts while online:
 
 ```bash
 git clone https://github.com/lottooooo/GDG_SentinelDesk.git
 cd GDG_SentinelDesk
-python3 -m venv .venv && . .venv/bin/activate
-python -m pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[data,console,dev]" -r requirements.txt
+python -m pip install -r requirements-rag.txt
+python scripts/train.py
+python -m src.demo_bundle check
 ```
 
-1. **Data split** (downloads one CSV from Hugging Face, about 3 s):
+The preparation command downloads the canonical dataset if needed, verifies the frozen split,
+trains all three calibrated classifier heads using only `kb_train`, and calls the retrieval
+`build()` API. The first retrieval build downloads the pinned multilingual E5 weights. It does
+not score holdout labels or call Gemini. Re-running verifies and reuses the same split.
+`--triage-only` skips retrieval and explicitly reports partial preparation. To rebuild only
+retrieval after preparing the split, run `python -m src.retriever build`.
 
-   ```bash
-   python -m src.sentineldesk.split
-   ```
+For live drafting, copy `.env.example` to `.env` and set `GEMINI_API_KEY` locally. `.env` is
+git-ignored. The model defaults to `gemini-2.5-flash`; override it with `SENTINEL_MODEL` in the
+shell before launching. Ticket text and retrieved answers are sent to Gemini when generation
+runs; see `src/pii.py` for the optional masking configuration. No reply is sent to a customer.
+With retrieval prepared, an absent key withholds the draft while keeping triage and precedents.
 
-2. **Train the triage model** on `kb_train` only (about 2 minutes on a laptop CPU; writes the
-   git-ignored `artifacts/triage_model.joblib`):
+Launch with `streamlit run app.py`. Select a reply language when detection is uncertain.
+Every draft is marked as unsent. Missing/invalid reports and reports produced with stub streams
+are not displayed as holdout metrics. The console can open without artifacts, but tickets
+escalate through GR7 when retrieval is unavailable and `demo_bundle check` fails.
 
-   ```bash
-   python -m src.classifier train
-   ```
+The console, evaluation and demo rehearsal use the same `TriagePipeline`. See
+[the demo runbook](docs/launch/demo_runbook.md) for the timed script and rehearsal checklist.
 
-3. **Build retrieval** from `kb_train` (downloads the pinned multilingual E5 model once):
-
-   ```bash
-   python -m pip install -r requirements-rag.txt
-   python -m src.retriever build
-   ```
-
-   Keep the processed split, index and cached weights for subsequent offline queries.
-
-4. **Optional: live drafts.** Put `GEMINI_API_KEY=...` in a `.env` file at the repo root (it
-   is never committed). Without a key, every ticket still gets triage, the escalation badge and
-   precedents; the draft is withheld with "No draft available".
-
-5. **Run the console** and paste any ticket:
-
-   ```bash
-   streamlit run app.py
-   ```
-
-6. **Evaluate on the holdout** (two phases, labels are read only in phase 2; about 2 minutes,
-   no network, no API cost). The report lands in `artifacts/eval/report.md`:
-
-   ```bash
-   python -m eval.run_e2e predict
-   python -m eval.run_e2e score
-   ```
-
-7. **Tests** (offline; need pytest and the package installed in editable mode):
-
-   ```bash
-   python -m pip install pytest -e .
-   python -m pytest -q
-   ```
-
-   Contract tests use explicit test fixtures, so local classifier/retrieval artifacts are not
-   required. Real retrieval evaluation and the opt-in embedding smoke need step 3.
-
-Retrieval uses real training tickets. Missing or invalid retrieval artifacts cause GR7
-escalation with no precedents or draft; there is no placeholder fallback.
-
-The console, the evaluation and the demo rehearsal all call the same
-`src.pipeline.TriagePipeline.run`, so what you test live is what we measured (PRD NFR-14).
-The demo script and rehearsal checklist are in [docs/launch/demo_runbook.md](docs/launch/demo_runbook.md).
+Run `python -m pytest -q` after installing the base project/test dependencies. Contract tests
+supply scoped fixtures, so no dataset, saved model/index, embedding weights or RAG dependencies
+are needed. Real retrieval evaluation and the opt-in embedding smoke require prepared artifacts.
+Do not change gate thresholds to satisfy fixture tests.
 
 ## Dataset
 
@@ -97,8 +75,16 @@ Labels are loose (39% are 'high') and the data looks templated. Scores describe 
 
 ## Evaluation
 
-The holdout evaluation is in the Quickstart (step 6); `eval/README.md` explains every report
-section. Other offline checks:
+After all real artifacts are available, write predictions first and score labels second:
+
+```bash
+python -m eval.run_e2e predict
+python -m eval.run_e2e score
+```
+
+The report is `artifacts/eval/report.md`; `eval/README.md` explains each section. Reports from
+stub classifiers or synthetic test fixtures are development diagnostics, not product quality
+measurements. Other offline checks:
 
 ```bash
 python3 -m eval.anchors -v          # 54 hand-written en/de golden tickets
@@ -108,15 +94,9 @@ python3 -m eval.rehearse_demo       # the live-demo tickets, twice (see the demo
 
 ## Console
 
-Install dependencies and build the retrieval artifacts before starting the console.
-The first split/model preparation needs internet access:
+Complete the preparation above, then start the Streamlit demo:
 
 ```bash
-pip install -e ".[console,data]"
-pip install -r requirements.txt
-pip install -r requirements-rag.txt
-python -m src.sentineldesk.split
-python -m src.retriever build
 streamlit run app.py
 ```
 
