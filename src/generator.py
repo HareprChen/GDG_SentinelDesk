@@ -24,7 +24,7 @@ import os
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import data
+from . import data, offline
 from .cleaning import clean_draft, clean_precedent
 from .detectors import gr4_unsupported_ask, gr5_validator_failed_twice, gr8_injection  # noqa: F401
 from .interfaces import (GR4, GR5, LANG_DE, LANG_EN, NO_SUBJECT, OUTCOME_MODEL_UNAVAILABLE,
@@ -206,6 +206,8 @@ def call_llm(system: str, user: str) -> Dict[str, Any]:
 def gemini_json(system: str, user: str, schema: Dict[str, Any], temperature: float) -> Any:
     """One Gemini call with a JSON response schema; returns the decoded JSON (unchecked).
     Shared by the draft call and the promise judge (src/judge.py)."""
+    if offline.enabled():
+        raise LLMUnavailable("SENTINEL_OFFLINE is enabled; external model calls are disabled")
     _load_dotenv()
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:

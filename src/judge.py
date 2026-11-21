@@ -17,7 +17,7 @@ import os
 from dataclasses import dataclass
 from typing import List, Optional
 
-from . import safety_terms
+from . import offline, safety_terms
 
 JUDGE_TEMPERATURE = 0.0
 
@@ -50,7 +50,8 @@ class Verdict:
 
 
 def enabled() -> bool:
-    return os.environ.get("SENTINEL_JUDGE", "1").strip().lower() not in ("0", "false", "no", "off")
+    return not offline.enabled() and os.environ.get(
+        "SENTINEL_JUDGE", "1").strip().lower() not in ("0", "false", "no", "off")
 
 
 def parse_verdict(raw) -> dict:
