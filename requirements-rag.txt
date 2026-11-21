@@ -1,0 +1,4 @@
+# Stream 3 optional embedding dependencies. Install base project first: pip install -e .
+# Approved by the owner for this RAG PR; separate file avoids cross-stream pin conflicts.
+sentence-transformers==6.3.0
+numpy==2.5.5

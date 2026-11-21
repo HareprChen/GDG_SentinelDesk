@@ -50,6 +50,9 @@ class ModelDownCase(unittest.TestCase):
     matter which trained model is on this machine)."""
 
     def setUp(self):
+        from tests.pipeline_fixture import install_pipeline_fixture
+        # Keep the real generator/client path so timeout and retry assertions remain meaningful.
+        install_pipeline_fixture(self.addCleanup, mock_llm=False)
         FailingClient.instances = []
         self._tmp = tempfile.TemporaryDirectory()
         env = mock.patch.dict(os.environ, {"GEMINI_API_KEY": FAKE_KEY})

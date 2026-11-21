@@ -44,13 +44,14 @@ The operator console judges use in the live demo. `app.py` is the Streamlit page
 - **Worst case before the model-down screen:** the draft call has an 8 s timeout (`generator.TIMEOUT_S`) and one retry, so a hung model costs about 16 s; an unplugged network (connection refused, DNS failure) fails in well under a second. google-genai 3.6.1 does not retry on its own when `retry_options` is unset; `tests/test_model_down.py` pins that, so an SDK upgrade that adds hidden retries fails the test.
 - A missing `GEMINI_API_KEY` or `google-genai` is not retried (one attempt).
 - The bundle contains the CC-BY-NC-4.0 dataset. Never commit it; share it as a release asset or a file only if the team agrees.
-- Streamlit is pinned in both `requirements.txt` and the `console` extra. Install the requirements and run `SENTINEL_OFFLINE=1 streamlit run app.py` to cold-start without network access; if model/index artifacts are absent, the app uses explicit development fallbacks. Building and packaging the real artifacts remains dependent on #35.
+- Streamlit is pinned in both `requirements.txt` and the `console` extra. Install the requirements and run `SENTINEL_OFFLINE=1 streamlit run app.py` to cold-start without network access; triage has a development fallback if its model is absent. Retrieval fails closed through GR7 when its index or cached encoder is unavailable. The warning uses `retriever.index_path()` so `SENTINEL_RAG_INDEX` is respected. Install `requirements-rag.txt` and run `python -m src.retriever build` while online before the offline demo; see README. Use `python scripts/train.py` to prepare both the classifier and retrieval artifacts (#35).
 - The console must call the same `run` the evaluation uses. Never add a second code path here (NFR-14).
 - An empty body is stopped in the form with a warning, so the pipeline's GR6 path is not reachable from the UI. That's fine for operators; test GR6 through `run` directly.
 
 ## Review flags
 
 - FR-C6 is implemented: language, session escalation share and the fixed caveat are visible.
-- [REVIEW NEEDED] `demo_bundle check` treats the pending retrieval stub as a required failure;
-  it cannot certify the full demo until PR #69 lands. It also requires the encoder dependency
-  when a real retriever is present. See `integration.md` for the preparation command.
+- [REVIEW NEEDED] `demo_bundle check` checks the real retrieval index, encoder dependency and
+  embedding cache, then exercises retrieval with an offline smoke ticket. Full preparation
+  uses `python scripts/train.py`; a full rehearsal needs its classifier and retrieval artifacts.
+  See `integration.md` for the preparation command.

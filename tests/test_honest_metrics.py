@@ -8,6 +8,15 @@ from src.interfaces import CAVEAT
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def setUpModule():
+    from tests.pipeline_fixture import install_pipeline_fixture
+    install_pipeline_fixture()
+
+
+def tearDownModule():
+    unittest.doModuleCleanups()
+
+
 class TestHonestMetrics(unittest.TestCase):
     def test_fixed_caveat_is_present_in_readme(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

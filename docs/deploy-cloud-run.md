@@ -25,9 +25,13 @@ gcloud run deploy sentineldesk \
 
 The command prints the service URL. The image intentionally excludes local `data/` and
 `artifacts/` directories and credentials. If data is absent, the app may download the canonical
-dataset on first use; Cloud Run's writable filesystem is ephemeral. Until the trained model
-and persisted retrieval index are prepared and packaged, the UI warns and uses development
-fallbacks. Verify those artifacts before treating the hosted demo as representative:
+dataset on first use; Cloud Run's writable filesystem is ephemeral. Triage has a development
+fallback, but retrieval fails closed through GR7 without its
+prepared index and cached weights: no precedents or draft are shown. The supplied Dockerfile
+does not yet package RAG dependencies or artifacts. A real RAG deployment needs a Python 3.12+
+image with `requirements-rag.txt` installed, the processed split, and an index/model cache
+built beforehand using `python -m src.retriever build`. Verify those artifacts in the prepared
+environment before treating the hosted demo as representative:
 
 ```sh
 python -m src.demo_bundle check
@@ -35,7 +39,7 @@ python -m src.demo_bundle check
 
 ## Optional live drafting
 
-Without a Gemini key, the app still runs but reports model-down for drafting. To enable live
+With retrieval prepared, an absent Gemini key produces model-down for drafting. To enable live
 drafting, create a Secret Manager secret and grant the Cloud Run service identity access to it.
 Do not pass the key as a literal environment variable or add it to the image:
 
