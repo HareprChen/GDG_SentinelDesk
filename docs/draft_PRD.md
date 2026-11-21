@@ -139,7 +139,7 @@ Source: Brief s4 and s5, JB (out of scope), PD (left out), IM (not here).
 | ID | Bonus | Status |
 |---|---|---|
 | SC5 | Cross-lingual precedent matching (reply language still follows the text) | proposed — for team review |
-| SC6 | Burst / outage banner (cannot be tested on this file: it has no timestamps, IM step 15) | proposed — for team review |
+| SC6 | Session-only potential outage banner: 3+ tickets classified as Incidents share the same top precedent; no time-window claim because source timestamps are absent (IM step 15) | implementation rule chosen; broader PRD remains proposed — for team review |
 | SC7 | PII mask before any external LLM call (regex; off by default in AI; IM step 16) | proposed — for team review |
 
 **Non-goals.** Taken from the parked content in NS and from PD, JB and IM.

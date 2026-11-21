@@ -105,6 +105,24 @@ class TestLingua(unittest.TestCase):
                 self.assertEqual(code, LANG_UNKNOWN)
                 self.assertLess(conf, triage.LINGUA_CONF_FLOOR)
 
+    def test_other_languages_are_unknown_not_forced_into_english(self):
+        # kb_train holds Portuguese, Spanish and French tickets; judges may paste more.
+        for t in ("Bonjour, mon imprimante ne marche plus depuis ce matin.",
+                  "Prezado Serviço ao Cliente, escrevo para solicitar atenção imediata aos problemas.",
+                  "Buenas tardes, necesito asistencia para configurar el cifrado de la base de datos."):
+            with self.subTest(text=t):
+                self.assertEqual(triage.detect_language(t)[0], LANG_UNKNOWN)
+
+    def test_english_with_german_product_names_is_not_called_german(self):
+        # kb_train TKT-00645 style: English sentence, German compound product name.
+        t = ("Is it possible to get details on integrating Smart-Gartenbewässerung with Slack "
+             "and Elasticsearch? Thank you!")
+        self.assertNotEqual(triage.detect_language(t)[0], LANG_DE)
+
+    def test_german_with_english_tech_words_stays_german(self):
+        t = "Probleme mit dem Smart-Türklingel: die Verbindung bricht während der Spitzenzeiten ab."
+        self.assertEqual(triage.detect_language(t)[0], LANG_DE)
+
     def test_runtime_error_falls_back_to_word_list(self):
         class Broken:
             def compute_language_confidence_values(self, text):
@@ -143,3 +161,38 @@ class TestTextOnly(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestDraftLanguage(unittest.TestCase):
+    """#10 box 2: the shown draft is in the detected language ("unknown" -> English), and the
+    operator's override wins. Uses the eval harness's scripted model (no network) and the
+    classifier STUB, so the result does not depend on a locally trained model."""
+
+    def setUp(self):
+        from eval import harness
+        from tests.pipeline_fixture import install_pipeline_fixture
+        self.harness = harness
+        install_pipeline_fixture(self.addCleanup)
+
+    def _draft(self, body, **kw):
+        r = self.harness.run_ticket(None, body, mode="grounded", **kw)
+        self.assertIsNotNone(r.draft, "expected a shown draft for %r" % body)
+        self.assertTrue(r.draft.draft)
+        return r
+
+    def test_english_ticket_gets_english_draft(self):
+        r = self._draft("The invoice we received is wrong, could you please check it for us?")
+        self.assertEqual((r.triage.language, r.draft.language), (LANG_EN, LANG_EN))
+
+    def test_german_ticket_gets_german_draft(self):
+        r = self._draft("Die Rechnung ist leider falsch, bitte prüfen Sie das für uns.")
+        self.assertEqual((r.triage.language, r.draft.language), (LANG_DE, LANG_DE))
+
+    def test_unknown_language_gets_english_draft(self):
+        r = self._draft("Bonjour, ma facture est incorrecte, pouvez-vous vérifier s'il vous plaît?")
+        self.assertEqual((r.triage.language, r.draft.language), (LANG_UNKNOWN, LANG_EN))
+
+    def test_operator_override_wins(self):
+        r = self._draft("The invoice we received is wrong, could you please check it for us?",
+                        language_override=LANG_DE)
+        self.assertEqual((r.triage.language, r.draft.language), (LANG_EN, LANG_DE))

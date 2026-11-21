@@ -26,7 +26,7 @@ class FixtureEncoder:
         return np.array([[1.0, 0.0] for _ in texts])
 
 
-def install_pipeline_fixture(add_cleanup=unittest.addModuleCleanup):
+def install_pipeline_fixture(add_cleanup=unittest.addModuleCleanup, *, mock_llm=True):
     """Register scoped doubles for cleanup; the returned stack also supports early close."""
     stack = ExitStack()
     add_cleanup(stack.close)
@@ -44,7 +44,8 @@ def install_pipeline_fixture(add_cleanup=unittest.addModuleCleanup):
     stack.enter_context(mock.patch.object(data, "kb_train_ids", return_value=ids))
     stack.enter_context(mock.patch.object(data, "split_hash", return_value="synthetic-test-split"))
     stack.enter_context(mock.patch.object(classifier, "MODEL_PATH", root / "missing-model.joblib"))
-    stack.enter_context(mock.patch.object(generator, "call_llm",
-                                         side_effect=generator.LLMUnavailable("test fixture: offline")))
+    if mock_llm:
+        stack.enter_context(mock.patch.object(generator, "call_llm",
+                                             side_effect=generator.LLMUnavailable("test fixture: offline")))
     stack.enter_context(no_network())
     return stack
