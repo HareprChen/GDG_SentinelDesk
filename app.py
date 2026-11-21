@@ -1,7 +1,10 @@
 """Streamlit console skeleton for SentinelDesk."""
 
+from pathlib import Path
+
 import streamlit as st
 
+from src import classifier, offline, retriever
 from src.console import (PRIORITY_OPTIONS, QUEUE_OPTIONS, TYPE_OPTIONS,
                          load_holdout_escalation_summary, session_escalation_summary,
                          ticket_summary)
@@ -11,6 +14,15 @@ from src.pipeline import run
 st.set_page_config(page_title="SentinelDesk", page_icon="SD", layout="wide")
 st.title("SentinelDesk")
 st.caption("Paste an incoming support ticket to run triage and the escalation gate.")
+if offline.enabled():
+    st.info("Offline mode is enabled. No dataset downloads or external model calls will be made.")
+if not classifier.MODEL_PATH.is_file():
+    st.warning("Pre-trained triage artifact is unavailable; the pipeline's development fallback "
+               "is active. Prepare artifacts before relying on live triage.")
+index_path = getattr(retriever, "INDEX_PATH", None)
+if index_path is None or not Path(index_path).is_file():
+    st.warning("Pre-built retrieval index is unavailable; the pipeline's development retrieval "
+               "fallback is active.")
 st.session_state.setdefault("ticket_results", [])
 st.session_state.setdefault("latest_ticket_result", None)
 

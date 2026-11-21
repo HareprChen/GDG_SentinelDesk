@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -32,6 +33,12 @@ def load_raw(path: str | Path = RAW_PATH) -> pd.DataFrame:
     path = Path(path)
     if path.exists():
         return pd.read_csv(path)
+    if os.environ.get("SENTINEL_OFFLINE", "").strip().lower() in {
+            "1", "true", "yes", "on"}:
+        raise FileNotFoundError(
+            f"{path} not found while SENTINEL_OFFLINE is enabled; "
+            "offline mode will not download the dataset."
+        )
     try:
         from datasets import load_dataset
     except ImportError as exc:  # pragma: no cover

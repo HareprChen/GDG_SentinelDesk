@@ -32,6 +32,23 @@ reason and queue. Operator type/queue/priority overrides change only the display
 are not saved and do not alter the escalation decision. Holdout shares appear after a scored
 holdout evaluation report is available.
 
+### Offline demo
+
+Install dependencies and prepare any model/data artifacts before the demo. Then start the app
+with external data and model access disabled:
+
+```bash
+SENTINEL_OFFLINE=1 streamlit run app.py
+```
+
+In this mode, missing local datasets fail explicitly instead of falling back to a remote
+download; generation and the promise judge do not contact an external model. If the model is
+unavailable during normal operation (including timeout or validation failure), the ticket's
+triage, escalation decision, and retrieved precedents remain visible and the draft is withheld.
+The app warns when the trained triage model or pre-built retrieval index is absent and a
+development fallback is in use. The prebuilt model/index bundle depends on #35 and must be
+prepared before an offline demo can use real trained artifacts.
+
 Run the offline pipeline latency benchmark (20 calls by default; a fake model response ensures
 the draft validation path is included without external API calls):
 
