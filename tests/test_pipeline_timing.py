@@ -3,6 +3,15 @@ import unittest
 from eval.benchmark_pipeline import percentile95, run_benchmark
 
 
+def setUpModule():
+    from tests.pipeline_fixture import install_pipeline_fixture
+    install_pipeline_fixture()
+
+
+def tearDownModule():
+    unittest.doModuleCleanups()
+
+
 class TestPipelineTiming(unittest.TestCase):
     def test_p95_uses_nearest_rank(self):
         self.assertEqual(percentile95([1, 2, 3, 4, 5]), 5)

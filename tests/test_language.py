@@ -168,20 +168,11 @@ class TestDraftLanguage(unittest.TestCase):
     operator's override wins. Uses the eval harness's scripted model (no network) and the
     classifier STUB, so the result does not depend on a locally trained model."""
 
-    @classmethod
-    def setUpClass(cls):
-        from src import classifier
+    def setUp(self):
         from eval import harness
-        cls.harness = harness
-        cls._orig = classifier.MODEL_PATH
-        classifier.MODEL_PATH = classifier.REPO / "artifacts" / "__language_tests_use_the_stub__"
-        triage._MODEL = triage._MODEL_FROM = None
-
-    @classmethod
-    def tearDownClass(cls):
-        from src import classifier
-        classifier.MODEL_PATH = cls._orig
-        triage._MODEL = triage._MODEL_FROM = None
+        from tests.pipeline_fixture import install_pipeline_fixture
+        self.harness = harness
+        install_pipeline_fixture(self.addCleanup)
 
     def _draft(self, body, **kw):
         r = self.harness.run_ticket(None, body, mode="grounded", **kw)

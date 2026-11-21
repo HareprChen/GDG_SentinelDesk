@@ -6,19 +6,20 @@
 
 ## Purpose and scope
 
-`scripts/train.py` connects S1's validated split to S2's calibrated classifier and, when
-available, S3's `build()` function. It does not implement retrieval, change its branch, select
+`scripts/train.py` connects S1's validated split to S2's calibrated classifier and
+S3's `build()` function. It does not implement retrieval, change its branch, select
 thresholds, score holdout labels, or call an external LLM. PRD: DP1/DP2, NFR-8/NFR-11, G8; #35.
-The owner requested that PR #69 remain with its teammate for fixes, so it is not merged here.
+PR #69 supplies the real retrieval builder; its dependencies and artifacts are required for
+full preparation. Contract tests remain independent of those runtime artifacts.
 
 ## Interfaces and dependencies
 
 - `prepare(triage_only=False)` requires a callable `retriever.build` before full preparation.
   S1 `data.load_split` returns training rows and label-free holdout inputs; only training rows
   reach S2 `classifier.train(rows, split_hash=...)`, followed by `classifier.save`.
-- `--triage-only` prepares S1/S2 while retrieval is pending, and explicitly reports partial
+- `--triage-only` prepares only S1/S2, and explicitly reports partial
   completion. Full preparation calls the stream-owned retrieval builder after training.
-- No thresholds are fitted here. Existing GR1/GR2 decisions and S3's future floor are preserved.
+- No thresholds are fitted here. Existing GR1/GR2 decisions and S3's saved floor are preserved.
 - The console and evaluation still consume the same `TriagePipeline`; there is no new
   inference implementation. The form passes the existing `language_override` parameter.
 - `demo_bundle check` treats a stub retriever as a required failure, catches invalid split
@@ -33,7 +34,7 @@ missing builder, stale split, preflight failures, invalid/stub reports and the U
 handoff without datasets, weights or paid calls. Existing model-down and bundle tests cover
 their connected paths.
 
-After PR #69 lands: install its dependencies, run `python scripts/train.py`, run
+Install `requirements-rag.txt` using Python 3.12+, run `python scripts/train.py`, run
 `python -m src.demo_bundle check`, and run S6's two-phase evaluation and demo rehearsal. Live
 LLM quality/latency evaluation still needs the configured key and the PRD's per-run cost
 approval. The 40-ticket retrieval usefulness review remains a human task. These are pending,

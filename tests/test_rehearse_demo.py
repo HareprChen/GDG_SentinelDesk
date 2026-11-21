@@ -8,6 +8,15 @@ from src import pipeline
 from src.interfaces import STATUS_AUTO, STATUS_ESCALATE
 
 
+def setUpModule():
+    from tests.pipeline_fixture import install_pipeline_fixture
+    install_pipeline_fixture()
+
+
+def tearDownModule():
+    unittest.doModuleCleanups()
+
+
 class TestDemoTickets(unittest.TestCase):
     def test_ticket_file_covers_the_demo_steps(self):
         tickets = rehearse_demo.load_tickets()

@@ -55,6 +55,15 @@ def _with_retrieval(*sims):
     return mock.patch.object(retriever, "retrieve", return_value=ret)
 
 
+def setUpModule():
+    from tests.pipeline_fixture import install_pipeline_fixture
+    install_pipeline_fixture()
+
+
+def tearDownModule():
+    unittest.doModuleCleanups()
+
+
 class AnchorFileTests(unittest.TestCase):
     """The suite itself is well formed and covers what PRD EV1 lists."""
 

@@ -1,5 +1,6 @@
 """#27 (NFR-8): the offline demo bundle packs, verifies and restores data and artifacts."""
 import io
+import os
 import tarfile
 import tempfile
 import unittest
@@ -99,14 +100,16 @@ class TestCheck(unittest.TestCase):
             root = Path(directory)
             with mock.patch.object(split, "RAW_PATH", root / "raw.csv"), \
                     mock.patch.object(split, "PROCESSED_DIR", root), \
-                    mock.patch.object(classifier, "MODEL_PATH", root / "none.joblib"):
+                    mock.patch.object(classifier, "MODEL_PATH", root / "none.joblib"), \
+                    mock.patch.dict(os.environ, {"SENTINEL_RAG_INDEX": str(root / "none.npz")}):
                 out = io.StringIO()
                 code = demo_bundle.run_check(smoke=True, out=out)
         text = out.getvalue()
         self.assertEqual(code, 1)
         self.assertIn("MISSING raw dataset", text)
         self.assertIn("MISSING triage model", text)
-        self.assertRegex(text, r"OK\s+offline smoke ticket")
+        self.assertRegex(text, r"MISSING\s+offline smoke ticket")
+        self.assertIn("System error", text)
         self.assertIn("Not ready for an offline demo", text)
 
     def test_smoke_ticket_reports_system_error(self):

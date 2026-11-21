@@ -19,25 +19,15 @@ from src.interfaces import (GR1, GR3, GR6, OUTCOME_MODEL_UNAVAILABLE,  # noqa: E
 BODY = "I cannot log in to the portal since this morning, please help."
 
 
-# These are CONTRACT tests: they check shapes and rules against the issue #2 stubs. Once a real
-# classifier is trained (artifacts/triage_model.joblib, Stream 2 #8), triage() would use it and
-# its real numbers would break the stub-based expectations. So pin the stub for this module only.
-# The anchor suite (tests/test_anchors.py, Stream 6) is the one that runs against the real model.
-_REAL_MODEL_PATH = None
-
-
+# Contract tests use explicit synthetic retrieval and the development triage model.
+# Real-model behavior is measured separately by the eval.anchors CLI.
 def setUpModule():
-    global _REAL_MODEL_PATH
-    from src import classifier
-    _REAL_MODEL_PATH = classifier.MODEL_PATH
-    classifier.MODEL_PATH = classifier.REPO / "artifacts" / "__contract_tests_use_the_stub__"
-    triage._MODEL = triage._MODEL_FROM = None
+    from tests.pipeline_fixture import install_pipeline_fixture
+    install_pipeline_fixture()
 
 
 def tearDownModule():
-    from src import classifier
-    classifier.MODEL_PATH = _REAL_MODEL_PATH
-    triage._MODEL = triage._MODEL_FROM = None
+    unittest.doModuleCleanups()
 
 
 def _echo_llm(system, user):
@@ -222,7 +212,8 @@ class TestGate(unittest.TestCase):
         with self.subTest(case="below floor"):
             f = gate.finalize(d, DraftResult("x", "en", ["TKT-00001"], [], True, "ok", 1, []), low)
             self.assertIn("GR5", [x.code for x in f.reasons])
-        good = DraftResult("x", "en", ["TKT-00001"], [], True, "ok", 1, [])
+        # A real index no longer guarantees the old stub's first ticket ID.
+        good = DraftResult("x", "en", [ret.results[0].ticket_id], [], True, "ok", 1, [])
         self.assertEqual(gate.finalize(d, good, ret).status, STATUS_AUTO)
         self.assertEqual(gate.finalize(d, good).status, STATUS_ESCALATE)  # nothing to verify against
 

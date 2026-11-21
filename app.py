@@ -1,7 +1,6 @@
 """Streamlit console skeleton for SentinelDesk."""
 
 from dataclasses import replace
-from pathlib import Path
 import re
 
 import streamlit as st
@@ -33,10 +32,9 @@ if offline.enabled():
 if not classifier.MODEL_PATH.is_file():
     st.warning("Pre-trained triage artifact is unavailable; the pipeline's development fallback "
                "is active. Prepare artifacts before relying on live triage.")
-index_path = getattr(retriever, "INDEX_PATH", None)
-if index_path is None or not Path(index_path).is_file():
-    st.warning("Pre-built retrieval index is unavailable; the pipeline's development retrieval "
-               "fallback is active.")
+if not retriever.index_path().is_file():
+    st.warning("Pre-built retrieval index is unavailable. Tickets will escalate without "
+               "precedents or a draft until retrieval setup is complete.")
 with st.sidebar:
     st.subheader("Judge threshold preview")
     st.caption("Demo-only preview. Evaluation and session metrics keep the fixed pipeline thresholds.")

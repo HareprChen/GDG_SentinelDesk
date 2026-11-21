@@ -14,6 +14,7 @@ Follow the README Quickstart exactly, in a new folder, so we know judges can do 
 
 - [ ] `python -m pip install -r requirements.txt` finishes with no errors
 - [ ] `python -m src.sentineldesk.split` prints 22,869 / 5,718 rows
+- [ ] `python -m pip install -r requirements-rag.txt` and `python -m src.retriever build` prepare the real index and cached weights (Python 3.12+)
 - [ ] `python -m src.classifier train` writes `artifacts/triage_model.joblib`
 - [ ] `python -m eval.run_e2e predict` then `score` writes `artifacts/eval/report.md` (DM5 numbers)
 - [ ] `.env` has `GEMINI_API_KEY` (only if we demo live drafts; tell the owner first, NFR-9)
@@ -89,9 +90,9 @@ H1 and H2 are the human runs the issue asks for; they need a presenter and a sto
 
 ## 6. Known gaps that show on stage
 
-- **Retrieval (Stream 3) is still a stub on `main`.** Precedent ids and snippets are
-  placeholders, and the console shows a warning. DM3's "click a cited ticket" needs the real
-  index (#13 to #15, #35) before the demo.
-- **Clickable citations (FR-C8)** are not in the console yet: cited ids are listed as text.
+- **Real retrieval requires preparation.** Build the index and cache the E5 weights before
+  the demo; missing artifacts cause GR7, with no placeholder precedents. The historical A1/A2
+  rehearsals above used the old stub and must be repeated with real retrieval.
+- **Clickable citations (FR-C8)** link to cleaned historical answers for validated drafts.
 - **DM5 metrics in the console** show only escalation share; show the Macro-F1, recall/flag rate
   and latency from `artifacts/eval/report.md`.

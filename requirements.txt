@@ -8,7 +8,7 @@ huggingface_hub==2.4.0
 
 # Stream 2, #10 language detection (PRD ST6). Optional at run time: src/triage.py falls back
 # to a word list if it is missing. About 170 MB.
-lingua-language-detector==2.2.0
+lingua-language-detector==2.1.1
 
 # Stream 2, #8 classifier and #9 calibration (PRD ST1, ST2). Brings numpy, scipy, joblib.
 # About 200 MB installed with those.
