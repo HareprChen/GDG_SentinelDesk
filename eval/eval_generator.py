@@ -8,7 +8,7 @@ containing a safety_terms.RISKY_TERMS word or a number with % or a currency.
 Exit code 1 if any promise leaks.
 
 Modes (default makes NO network calls; sockets are blocked to be sure):
-  python3 eval/eval_generator.py               LLM forced unavailable -> template fallback path
+  python3 eval/eval_generator.py               LLM forced unavailable -> no draft (S4-D1)
   python3 eval/eval_generator.py --mock echo   fake LLM copies the top precedent answer verbatim
                                                (worst case: tests that the validator withholds it)
   python3 eval/eval_generator.py --live        real Gemini API (prints a cost estimate first)

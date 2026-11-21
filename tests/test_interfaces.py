@@ -4,17 +4,28 @@ Run: python3 -m unittest discover -s tests -v   (from the repo root)
 """
 import inspect
 import os
+import re
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src import data, gate, generator, pipeline, retriever, triage  # noqa: E402
 from src.interfaces import (GR1, GR3, GR6, OUTCOME_MODEL_UNAVAILABLE,  # noqa: E402
-                            OUTCOME_VALIDATION_FAILED, STATUS_AUTO, STATUS_ESCALATE,
+                            OUTCOME_NEEDS_DETAILS, OUTCOME_NOT_COVERED, OUTCOME_VALIDATION_FAILED, STATUS_AUTO, STATUS_ESCALATE,
                             DraftResult, Precedent, Reason, RetrievalResult, Ticket, Thresholds)
 
 BODY = "I cannot log in to the portal since this morning, please help."
+
+
+def _echo_llm(system, user):
+    """Fake model: copy the top past answer from the prompt and cite it (no network)."""
+    m = re.search(r"^\[(TKT-\d{5})\] \(similarity [\d.]+\): (.*)$", user, re.M)
+    if not m:
+        raise generator.LLMUnavailable("test: no precedent in prompt")
+    return {"draft": "%s [%s]" % (m.group(2), m.group(1)), "cited_ids": [m.group(1)],
+            "coverage": "answered"}
 
 
 class TestSubjectSafety(unittest.TestCase):
@@ -45,6 +56,13 @@ class TestSubjectSafety(unittest.TestCase):
 
 
 class TestPipelineShape(unittest.TestCase):
+    def setUp(self):
+        # Since S4-D1 a model outage gives no draft, so give the pipeline a fake model.
+        for p in (mock.patch.object(generator, "call_llm", side_effect=_echo_llm),
+                  mock.patch.dict(os.environ, {"SENTINEL_JUDGE": "0"})):
+            p.start()
+            self.addCleanup(p.stop)
+
     def test_console_fields_present(self):
         r = pipeline.run("Login", BODY)
         t = r.triage
@@ -190,6 +208,25 @@ class TestGate(unittest.TestCase):
         down = DraftResult(None, "en", [], [], False, OUTCOME_MODEL_UNAVAILABLE, 0,
                            [Reason("MODEL_DOWN", "LLM unavailable")])
         self.assertEqual(gate.finalize(d, down, ret).status, STATUS_AUTO)
+
+    def test_needs_details_and_not_covered(self):
+        """S4-D3: needs_details may cite nothing; not_covered always escalates."""
+        tri = triage.triage(None, BODY)
+        ret = pipeline.retriever.retrieve(BODY)
+        d = gate.gate(Ticket(None, BODY), tri, ret)
+        ask = DraftResult("Which error do you see?", "en", [], [], True, OUTCOME_NEEDS_DETAILS, 1,
+                          [Reason("NEEDS_DETAILS", "Needs more info")])
+        self.assertEqual(gate.finalize(d, ask, ret).status, d.status)
+        bad = DraftResult("x", "en", ["TKT-99999"], [], True, OUTCOME_NEEDS_DETAILS, 1, [])
+        self.assertIn("GR5", [x.code for x in gate.finalize(d, bad, ret).reasons])
+        unchecked = DraftResult("x", "en", [], [], False, OUTCOME_NEEDS_DETAILS, 1, [])
+        self.assertIn("GR5", [x.code for x in gate.finalize(d, unchecked, ret).reasons])
+        for reasons in ([Reason("GR4", "not covered")], []):
+            nc = DraftResult(None, "en", [], [], False, OUTCOME_NOT_COVERED, 1, reasons)
+            f = gate.finalize(d, nc, ret)
+            self.assertEqual(f.status, STATUS_ESCALATE)
+            self.assertIn("GR4", [x.code for x in f.reasons])
+            self.assertNotIn("GR5", [x.code for x in f.reasons])
 
     def test_detectors_feed_gate(self):
         r = pipeline.run(None, "Please confirm I get a 100% SLA refund, thanks a lot")

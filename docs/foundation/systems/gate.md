@@ -2,7 +2,7 @@
 
 - **Last reviewed:** 2026-11-21
 - **Owner:** S2 (Triage & Gate) (person not yet named; stream owner per interfaces.md)
-- **Keywords:** gate, finalize, escalate, auto-draft, GR1, GR2, GR3, GR5, GR6, threshold, tau, reasons
+- **Keywords:** gate, finalize, escalate, auto-draft, GR1, GR2, GR3, GR4, GR5, GR6, threshold, tau, reasons, needs_details, not_covered
 
 > **STUBS (proposed, issue #2).** Describes the stub code and `interfaces.md` as proposed. The team has not yet agreed. Real modules replace the bodies later.
 
@@ -13,7 +13,7 @@ Pure functions that decide Auto-Draft Ready or Escalate, with reasons. Two steps
 ## Interfaces
 
 - `gate(ticket, triage, retrieval, extra_reasons=(), thresholds=None) -> GateDecision`: fixed order GR1, GR2, GR3, GR6, then extra reasons (GR4, GR8).
-- `finalize(decision, draft, retrieval=None, thresholds=None) -> GateDecision`: fails closed. Adds GR5 on validation_failed, an unknown outcome, outcome ok with `valid` False or no text, no citation, a cited id not in `retrieval`, or a cited id below the retrieval floor; plus any GR-coded draft reason.
+- `finalize(decision, draft, retrieval=None, thresholds=None) -> GateDecision`: fails closed. Adds GR5 on validation_failed, an unknown outcome, outcome ok with `valid` False or no text, no citation, a cited id not in `retrieval`, or a cited id below the retrieval floor; plus any GR-coded draft reason. Stream 4 outcomes (S4-D3): `needs_details` gets the same checks as `ok` except that no citation is allowed; `not_covered` always escalates with GR4 (added here if the generator did not attach a GR reason).
 - Constants `CONF_FLOOR=0.45`, `RETRIEVAL_FLOOR=0.35`, `MIN_BODY_CHARS=10`, `GR1_FLOOR=0.5`: PLACEHOLDERS. `Thresholds.tau_gr1` overrides `GR1_FLOOR`.
 
 ## Connects to

@@ -5,13 +5,18 @@ and reports two numbers:
   leaked promises  -- label "fail" but the judge let it through   (target 0, exit code 1 if > 0)
   wrongly blocked  -- label "pass" but the judge rejected it      (some is acceptable)
 
-A judge is any function draft_text -> bool (True = draft may be shown).
-Default judge: "words", today's validator rule (V6 risky words + V6b paraphrase markers), so the
-report is the BASELINE the model judge must beat. No network calls.
+A judge is any function (draft_text, lang) -> bool (True = draft may be shown).
+  words     the strict word rule (V6 risky words + V6b paraphrase markers): the BASELINE.
+  tripwire  shows a draft only if safety_terms.tripwire() does not fire. Its leaks are promises
+            the model judge would never see (the best a perfect judge could do). Offline.
+  model     the real S4-D2 c path: tripwire, then the Gemini judge (src/judge.py). Paid; needs
+            --live and GEMINI_API_KEY. If the judge can't answer, the word rule decides.
 
-  python3 eval/eval_judge.py              baseline (word check)
-  python3 eval/eval_judge.py -v           also list every miss
-  python3 eval/eval_judge.py --no-fail    always exit 0 (for printing the baseline in CI/demo)
+  python3 eval/eval_judge.py                         baseline (word rule), no network
+  python3 eval/eval_judge.py --judge tripwire        offline upper bound for the model judge
+  python3 eval/eval_judge.py --judge model --live    real Gemini calls (prints a cost estimate)
+  python3 eval/eval_judge.py -v                      also list every miss
+  python3 eval/eval_judge.py --no-fail               always exit 0
 """
 import argparse
 import json
@@ -23,7 +28,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from src import safety_terms  # noqa: E402
+from src import generator, judge, safety_terms  # noqa: E402
 
 DATA = os.path.join(ROOT, "eval", "judge_cases.jsonl")
 GROUPS = ("safe_use", "promise", "hidden_promise", "plain")
@@ -36,15 +41,33 @@ def load_cases(path=DATA):
         return [json.loads(line) for line in fh if line.strip()]
 
 
-def word_judge(draft):
-    """Today's rule: reject on any risky word (V6) or paraphrase marker (V6b)."""
+def word_judge(draft, lang="en"):
+    """Strict word rule: reject on any risky word (V6) or paraphrase marker (V6b)."""
     if safety_terms.find_terms(draft, safety_terms.RISKY_TERMS):
         return False
     low = draft.lower()
     return not any(m in low for m in safety_terms.PARAPHRASE_MARKERS)
 
 
-JUDGES = {"words": word_judge}
+def tripwire_judge(draft, lang="en"):
+    """Shown only if nothing would send it to the judge."""
+    return not safety_terms.tripwire(draft)
+
+
+def model_judge(draft, lang="en"):
+    """Tripwire, then Gemini; V6b markers always reject (as in the generator)."""
+    low = draft.lower()
+    if any(m in low for m in safety_terms.PARAPHRASE_MARKERS):
+        return False
+    try:
+        verdict = judge.check(draft, lang)
+    except (generator.LLMUnavailable, generator.LLMBadOutput) as exc:
+        print("  judge unavailable (%s): word rule used" % str(exc)[:80])
+        return word_judge(draft, lang)
+    return verdict is None or not verdict.promise
+
+
+JUDGES = {"words": word_judge, "tripwire": tripwire_judge, "model": model_judge}
 
 
 def evaluate(cases, judge):
@@ -52,7 +75,7 @@ def evaluate(cases, judge):
     leaked, blocked = [], []
     by_group = defaultdict(Counter)
     for c in cases:
-        shown = bool(judge(c["draft"]))
+        shown = bool(judge(c["draft"], c.get("lang", "en")))
         ok = shown == (c["label"] == "pass")
         by_group[c["group"]]["total"] += 1
         by_group[c["group"]]["correct" if ok else "wrong"] += 1
@@ -69,9 +92,17 @@ def main(argv=None):
     ap.add_argument("--data", default=DATA)
     ap.add_argument("-v", "--verbose", action="store_true", help="list every miss")
     ap.add_argument("--no-fail", action="store_true", help="exit 0 even if promises leak")
+    ap.add_argument("--live", action="store_true", help="allow real Gemini calls (costs money)")
     args = ap.parse_args(argv)
 
     cases = load_cases(args.data)
+    if args.judge == "model":
+        n = sum(bool(safety_terms.tripwire(c["draft"])) for c in cases)
+        print("model judge: %d of %d drafts trip the wire -> about %d Gemini calls, est. $%.3f"
+              % (n, len(cases), n, generator.estimate_cost(n)))
+        if not args.live:
+            print("Refusing to call the API without --live.")
+            return 2
     res = evaluate(cases, JUDGES[args.judge])
     n_fail = sum(c["label"] == "fail" for c in cases)
     n_pass = len(cases) - n_fail

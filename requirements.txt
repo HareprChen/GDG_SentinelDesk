@@ -1,0 +1,4 @@
+# Runtime dependencies. The core pipeline is stdlib-only; only the Gemini calls need a package.
+# Stream 4 (src/generator.py, src/judge.py): Gemini SDK. Without it, draft() reports
+# "model unavailable" and the console falls back to a human-written reply (S4-D1).
+google-genai==3.6.1

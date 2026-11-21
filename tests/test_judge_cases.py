@@ -45,9 +45,18 @@ class Runner(unittest.TestCase):
             {"id": "a", "lang": "en", "group": "promise", "label": "fail", "draft": "x"},
             {"id": "b", "lang": "en", "group": "plain", "label": "pass", "draft": "y"},
         ]
-        res = eval_judge.evaluate(cases, lambda d: d == "x")  # shows the promise, blocks the safe one
+        res = eval_judge.evaluate(cases, lambda d, lang: d == "x")  # shows the promise, blocks the safe one
         self.assertEqual([c["id"] for c in res["leaked"]], ["a"])
         self.assertEqual([c["id"] for c in res["blocked"]], ["b"])
+
+    def test_every_promise_trips_the_wire(self):
+        """Each labelled promise reaches the judge (tuned on this set: see eval/README.md)."""
+        for c in eval_judge.load_cases():
+            if c["label"] == "fail":
+                self.assertFalse(eval_judge.tripwire_judge(c["draft"]), c["id"])
+
+    def test_model_judge_needs_live_flag(self):
+        self.assertEqual(eval_judge.main(["--judge", "model"]), 2)
 
     def test_word_judge_baseline(self):
         self.assertFalse(eval_judge.word_judge("We will refund you."))
