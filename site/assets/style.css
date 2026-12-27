@@ -169,12 +169,28 @@ h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -.01em; }
 .tbl th { text-align: left; font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); padding: 8px 6px; border-bottom: 1px solid var(--line); }
 .tbl td { padding: 10px 6px; border-bottom: 1px solid var(--bg-alt); font-variant-numeric: tabular-nums; }
 
-/* role */
-.role-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: start; }
-.role-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
-.role-list li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; color: var(--ink-2); font-size: 15px; }
+/* overview */
+.h3-first { margin: 8px 0 14px; font-size: 22px; letter-spacing: -.02em; }
+.h3-gap { margin: 56px 0 14px; font-size: 22px; letter-spacing: -.02em; }
+.insights { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.insight { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; font-size: 14px; color: var(--ink-2); }
+.insight b { display: block; font: 700 20px var(--mono); color: var(--ink); margin-bottom: 6px; letter-spacing: -.02em; }
+.role { margin-top: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px 26px; scroll-margin-top: 80px; }
+.role-head { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.role-head .eyebrow { margin: 0 0 2px; }
+.role-head h3 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+.avatar { flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font: 700 18px var(--mono); color: #fff; background: var(--accent); }
+.role-list { margin: 0; padding: 0 0 0 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 32px; font-size: 14.5px; color: var(--ink-2); }
 .role-list b { color: var(--ink); }
 .role-list code { font-size: 13px; background: var(--bg); padding: 1px 5px; border-radius: 5px; }
+.repo-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.repo-card { position: relative; display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px 40px; color: var(--ink-2); font-size: 14px; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.repo-card:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+.repo-card code { color: var(--accent); font-size: 13.5px; font-weight: 500; }
+.repo-card i { position: absolute; left: 20px; bottom: 14px; font-style: normal; font-size: 13px; font-weight: 500; color: var(--ink-3); transition: color .15s; }
+.repo-card i b { display: inline-block; font-weight: 500; transition: transform .15s; }
+.repo-card:hover i { color: var(--accent); }
+.repo-card:hover i b { transform: translateX(4px); }
 
 .limits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .limits p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
@@ -185,7 +201,9 @@ h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -.01em; }
 .foot { padding: 28px 0 40px; color: var(--ink-3); font-size: 13px; }
 
 @media (max-width: 960px) {
-  .hero-grid, .results-grid, .role-grid { grid-template-columns: 1fr; }
+  .hero-grid, .results-grid { grid-template-columns: 1fr; }
+  .insights, .repo-cards { grid-template-columns: 1fr 1fr; }
+  .role-list { grid-template-columns: 1fr; }
   .demo { grid-template-columns: 1fr; }
   .demo-list { position: static; flex-direction: row; overflow-x: auto; padding-bottom: 6px; }
   .tk { min-width: 200px; }
@@ -201,7 +219,7 @@ h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -.01em; }
   .hero { padding: 56px 0; }
   .dp-body { grid-template-columns: 1fr; }
   .dp-col + .dp-col { border-left: 0; border-top: 1px solid var(--line); }
-  .flow, .rules { grid-template-columns: 1fr; }
+  .flow, .rules, .insights, .repo-cards { grid-template-columns: 1fr; }
   .hero-card { padding: 22px; }
   .num { font-size: 34px; }
   .sw-bars i { width: 14px; }
