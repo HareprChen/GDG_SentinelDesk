@@ -2,6 +2,8 @@
 
 **AI support-ticket triage that knows when to hand off to a person.**
 
+**[View the pitch deck →](https://hareprchen.github.io/GDG_SentinelDesk/)**
+
 SentinelDesk reads an incoming support ticket, predicts its type, queue and priority, finds
 similar tickets that were already resolved, and drafts a reply that cites those past answers.
 Before any draft is written, an escalation gate checks eight safety rules. If any of them fires,
@@ -131,4 +133,4 @@ or use a different label scheme. See [`docs/dataset.md`](docs/dataset.md).
 - [`docs/interfaces.md`](docs/interfaces.md): the shared data contract between modules
 - [`docs/demo-runbook.md`](docs/demo-runbook.md): timed live-demo script
 - [`docs/deploy-cloud-run.md`](docs/deploy-cloud-run.md): deploy to Google Cloud Run
-- [`slides/`](slides/): the pitch deck
+- [`slides/`](slides/): the pitch deck, live at [hareprchen.github.io/GDG_SentinelDesk](https://hareprchen.github.io/GDG_SentinelDesk/)
