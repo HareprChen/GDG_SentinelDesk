@@ -1,6 +1,6 @@
-"""Run the real pipeline on eval/demo_tickets.jsonl and write site/data/demo.js for the project page.
+"""Run the real pipeline on eval/demo_tickets.jsonl and write site/assets/demo-data.js for the project page.
 
-Usage (after scripts/train.py): python scripts/record_demo.py . site/data/demo.js
+Usage (after scripts/train.py): python scripts/record_demo.py . site/assets/demo-data.js
 """
 import json, sys, time
 from pathlib import Path
