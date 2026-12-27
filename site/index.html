@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SentinelDesk · Support-ticket AI that knows when to hand off to a person</title>
+<meta name="description" content="SentinelDesk triages support tickets, finds similar resolved tickets and drafts cited replies, but an eight-rule safety gate sends risky tickets to a person first. Built at a GDG hackathon.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SentinelDesk: support-ticket AI that knows when to hand off to a person">
+<meta property="og:description" content="Calibrated triage, multilingual retrieval, grounded replies and an eight-rule escalation gate. Catches 86% of high-priority incidents in cross-validation.">
+<meta property="og:url" content="https://hareprchen.github.io/GDG_SentinelDesk/">
+<meta property="og:image" content="https://hareprchen.github.io/GDG_SentinelDesk/assets/console-triage.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">S</span>SentinelDesk</a>
+    <nav class="nav-links">
+      <a href="#demo">Demo</a>
+      <a href="#how">How it works</a>
+      <a href="#gate">Safety gate</a>
+      <a href="#results">Results</a>
+      <a href="#role">My role</a>
+      <a href="slides/">Slides</a>
+    </nav>
+    <a class="btn btn-ghost" href="https://github.com/HareprChen/GDG_SentinelDesk">GitHub</a>
+  </div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">GDG Hackathon · Nov 2026 · Team of five</p>
+      <h1>Support-ticket AI that knows when to <span class="hl">hand off</span> to a person.</h1>
+      <p class="lede">An AI helpdesk fails in two ways: it is too slow on the outage that matters, or it confidently
+        sends a reply it shouldn't. <strong>SentinelDesk</strong> reads each ticket, predicts its type, queue and
+        priority, finds similar tickets that were already resolved, and drafts a reply that cites them. Before any draft
+        is written, an <strong>eight-rule safety gate</strong> decides whether a person should take it instead.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#demo">Try the demo</a>
+        <a class="btn btn-ghost" href="#role">My role</a>
+      </div>
+    </div>
+    <div class="hero-card" aria-label="Results at a glance">
+      <div class="stat"><span class="num accent">86%</span><span class="lbl">of true high-priority incidents<br>sent to a person</span></div>
+      <div class="stat"><span class="num">0.854</span><span class="lbl">macro-F1 for ticket type<br>(4 classes)</span></div>
+      <div class="stat"><span class="num">8</span><span class="lbl">safety rules checked<br>before any draft</span></div>
+      <div class="stat"><span class="num">0</span><span class="lbl">replies sent<br>without a person</span></div>
+      <div class="hero-foot mono">3-fold out-of-fold CV on 22,869 training tickets · holdout never used for tuning</div>
+    </div>
+  </div>
+</section>
+
+<section id="demo" class="section alt">
+  <div class="wrap">
+    <p class="eyebrow">Interactive demo</p>
+    <h2>Pick a ticket. See what the system decides, and why.</h2>
+    <p class="sub">These are the team's eight live-demo tickets, run through the real trained pipeline (classifier,
+      multilingual retrieval index and gate). The outputs were recorded on <span id="demo-date">2026-12-27</span>, so
+      this page needs no server. Drafting needs a Gemini API key, which this recording ran without.</p>
+    <div class="demo">
+      <div class="demo-list" id="demo-list" role="tablist" aria-label="Demo tickets"></div>
+      <div class="demo-panel" id="demo-panel" role="tabpanel" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="section">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2>Four steps, and the gate sits before the language model</h2>
+    <p class="sub">The gate runs on the classifier's calibrated probabilities and the retrieval scores, so a risky
+      ticket never reaches the language model at all. Any error anywhere in the pipeline also escalates: it fails
+      closed.</p>
+    <ol class="flow">
+      <li><div class="step">01 · Triage</div><h3>Classify</h3><p>Type, queue and priority, each with a calibrated
+        probability, plus the ticket's language.</p><code>TF-IDF word + char n-grams → LinearSVC + sigmoid calibration</code></li>
+      <li><div class="step">02 · Retrieve</div><h3>Find precedents</h3><p>The five most similar resolved tickets, in
+        English or German, from the training split only.</p><code>multilingual-e5-small · exact cosine search</code></li>
+      <li><div class="step">03 · Gate</div><h3>Decide</h3><p>Eight rules. If any fires, the ticket goes to an on-call
+        engineer with the reasons attached.</p><code>GR1–GR8 · thresholds tuned on out-of-fold predictions</code></li>
+      <li><div class="step">04 · Draft</div><h3>Reply, with citations</h3><p>Only for safe tickets. Every claim must
+        cite a past ticket; a validator rejects anything else.</p><code>Gemini 2.5 Flash · validator · retry once, then escalate</code></li>
+    </ol>
+  </div>
+</section>
+
+<section id="gate" class="section alt">
+  <div class="wrap">
+    <p class="eyebrow">The safety gate</p>
+    <h2>Eight rules, each guarding against a specific way an AI helpdesk goes wrong</h2>
+    <p class="sub">I designed and built the rule engine for GR1, GR2, GR3 and GR6, and set the GR1 and GR2 thresholds
+      from cross-validation. GR4, GR5 and GR8 come from the grounded-reply stream.</p>
+    <div class="rules" id="rules"></div>
+  </div>
+</section>
+
+<section id="results" class="section">
+  <div class="wrap">
+    <p class="eyebrow">Results</p>
+    <h2>Lowering the incident threshold catches more outages, at the cost of paging more people</h2>
+    <p class="sub">GR1 fires when both P(high priority) and P(Incident) clear a threshold. Each bar below is one
+      candidate threshold, measured on out-of-fold predictions for 22,869 training tickets. The team picked
+      <strong>0.35</strong>: recall on true high-priority incidents rises from 57% to 81%, while the share of tickets
+      flagged grows from 17% to 31%. With GR2 added, 86% are caught and half of all tickets go to a person.</p>
+    <div class="results-grid">
+      <div class="card">
+        <h3>GR1 threshold sweep</h3>
+        <div class="sweep" id="sweep" aria-label="Recall and flag rate per GR1 threshold"></div>
+        <div class="legend"><span><i class="k-recall"></i>Recall on high-priority incidents</span><span><i class="k-flag"></i>Share of all tickets flagged</span></div>
+      </div>
+      <div class="card">
+        <h3>Classifier, per label</h3>
+        <table class="tbl">
+          <thead><tr><th>Label</th><th>Classes</th><th>Macro-F1</th><th>Accuracy</th></tr></thead>
+          <tbody>
+            <tr><td>Type</td><td>4</td><td>0.854</td><td>0.850</td></tr>
+            <tr><td>Queue</td><td>10</td><td>0.544</td><td>0.555</td></tr>
+            <tr><td>Priority</td><td>3</td><td>0.563</td><td>0.592</td></tr>
+          </tbody>
+        </table>
+        <p class="note">Model choice spike: LinearSVC beat logistic regression on every label and trained about 6×
+          faster. Queue is the weak head, so GR2 (low confidence) fires mostly on queue uncertainty.</p>
+        <p class="note warn"><strong>Caveat.</strong> Labels are loose (39% are 'high') and the data looks templated.
+          Scores describe agreement with this file, not real-world triage.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="role" class="section alt">
+  <div class="wrap role-grid">
+    <div>
+      <p class="eyebrow">My role · Harper Chen</p>
+      <h2>I owned Stream 2: triage and the escalation gate</h2>
+      <p class="sub">The team split the system into six work streams with a shared interface contract, so each
+        stream could build against stubs and merge independently.</p>
+    </div>
+    <ul class="role-list">
+      <li><b>Triage classifier.</b> Built and trained the calibrated classifier on the training split only, ran the
+        model-choice spike and wrote the cross-validated report.</li>
+      <li><b>Language detection.</b> Added detection with <code>lingua</code> and a word-list fallback, plus a check
+        that each draft is in the ticket's language.</li>
+      <li><b>Gate rule engine.</b> Wrote GR1, GR2, GR3 and GR6, including the handling of thin tickets and empty
+        subjects.</li>
+      <li><b>Threshold analysis.</b> Kept out-of-fold predictions and ran the sweeps the team used to set GR1 and
+        GR2 to 0.35.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="limits" class="section">
+  <div class="wrap">
+    <p class="eyebrow">Limitations</p>
+    <h2>What this does and doesn't show</h2>
+    <div class="limits">
+      <div class="card"><h3>Hackathon data</h3><p>One public dataset of 28,587 English and German tickets with loose,
+        templated labels. Real tickets are messier.</p></div>
+      <div class="card"><h3>Many false alarms</h3><p>At 0.35, about 55% of GR1 flags are not true high-priority
+        incidents. The team accepted that trade-off: missing an outage costs more than an extra page.</p></div>
+      <div class="card"><h3>No live demo server</h3><p>This page replays recorded outputs. The Streamlit console in
+        the repo runs the same pipeline live.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="team" class="section alt">
+  <div class="wrap team">
+    <div>
+      <h2>Who built it</h2>
+      <p class="sub">Harper Chen, Lotto Tsao, Michael Asefon, Coco Leung and Prabesh Nepal, at a Google Developer
+        Groups hackathon, November 2026, with AI pair-programming.</p>
+    </div>
+    <div class="team-links">
+      <a class="btn btn-primary" href="https://github.com/HareprChen/GDG_SentinelDesk">Code on GitHub</a>
+      <a class="btn btn-ghost" href="slides/">Pitch deck</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">Demo tickets were written by the team. Precedent snippets come from
+    <a href="https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets">Tobi-Bueck/customer-support-tickets</a>
+    (CC BY-NC 4.0). No reply is ever sent to a customer.</div>
+</footer>
+
+<script src="data/demo.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

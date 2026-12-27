@@ -1,11 +1,11 @@
-# Publishes the pitch deck in slides/ to GitHub Pages.
+# Publishes the project page (site/) at the root and the pitch deck (slides/) at /slides/.
 # One-time setup: repo Settings → Pages → Build and deployment → Source: "GitHub Actions".
-name: Deploy slides to GitHub Pages
+name: Deploy project page and slides to GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: ["slides/**", ".github/workflows/slides-pages.yml"]
+    paths: ["site/**", "slides/**", ".github/workflows/slides-pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,8 +26,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp -r site/. _site/
+          cp -r slides _site/slides
+          touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: slides
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

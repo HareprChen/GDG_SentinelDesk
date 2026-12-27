@@ -1,6 +1,6 @@
 # SentinelDesk pitch: speaker script
 
-5 minutes including the live demo, 11 main slides, plus 3 backup slides (11–13) right after the live demo, in case it fails. Risks and close is slide 14. Two metrics slides (15–16) follow for Q&A or spare time. Slides: https://hareprchen.github.io/GDG_SentinelDesk/ (press N for these notes on the slide).
+5 minutes including the live demo, 11 main slides, plus 3 backup slides (11–13) right after the live demo, in case it fails. Risks and close is slide 14. Two metrics slides (15–16) follow for Q&A or spare time. Slides: https://hareprchen.github.io/GDG_SentinelDesk/slides/ (press N for these notes on the slide).
 
 ## Who says what
 
