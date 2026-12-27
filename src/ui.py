@@ -30,22 +30,20 @@ CSS = """
   --sd-line: #e2e8f0;
   --sd-card: #ffffff;
   --sd-brand: #4f46e5;
-  --sd-brand-2: #0ea5e9;
 }
 #MainMenu, footer, [data-testid="stDecoration"] { visibility: hidden; }
 .block-container { padding-top: 2rem; padding-bottom: 4rem; max-width: 1200px; }
 
 /* Hero */
 .sd-hero {
-  background: linear-gradient(120deg, #312e81 0%, #4f46e5 45%, #0ea5e9 100%);
-  border-radius: 20px; padding: 28px 32px; color: #fff; margin-bottom: 1.25rem;
-  box-shadow: 0 18px 40px -24px rgba(49, 46, 129, .8);
+  background: var(--sd-card); border: 1px solid var(--sd-line);
+  border-left: 5px solid var(--sd-brand);
+  border-radius: 16px; padding: 24px 28px; margin-bottom: 1.25rem;
 }
-.sd-hero .sd-title { color: #fff; font-size: 2.1rem; font-weight: 800; margin: 0; padding: 0; line-height: 1.2;
-  letter-spacing: -.02em; }
-.sd-hero p { color: rgba(255,255,255,.88); margin: .35rem 0 1rem; font-size: 1.02rem; }
-.sd-hero .sd-chip { background: rgba(255,255,255,.16); color: #fff;
-  border: 1px solid rgba(255,255,255,.28); }
+.sd-hero .sd-title { color: var(--sd-ink); font-size: 2rem; font-weight: 800; margin: 0;
+  padding: 0; line-height: 1.2; letter-spacing: -.02em; }
+.sd-hero p { color: var(--sd-muted); margin: .3rem 0 .9rem; font-size: 1.02rem; }
+.sd-hero .sd-chip { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
 
 /* Chips and badges */
 .sd-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px;
@@ -83,7 +81,7 @@ CSS = """
   gap: 10px; margin: 6px 0; font-size: .88rem; color: #334155; }
 .sd-bar { height: 8px; background: #eef2f7; border-radius: 999px; overflow: hidden; }
 .sd-bar > div { height: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, var(--sd-brand), var(--sd-brand-2)); }
+  background: var(--sd-brand); }
 .sd-bar-row .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 /* Precedent cards */
@@ -103,9 +101,9 @@ CSS = """
 [data-testid="stMetricValue"] { font-size: 1.35rem; font-weight: 700; color: var(--sd-ink); }
 [data-testid="stForm"] { background: var(--sd-card); border: 1px solid var(--sd-line);
   border-radius: 18px; padding: 1.25rem 1.4rem; box-shadow: 0 8px 24px -20px rgba(15,23,42,.5); }
-[data-testid="stFormSubmitButton"] button { background: linear-gradient(90deg, #4f46e5, #0ea5e9);
+[data-testid="stFormSubmitButton"] button { background: var(--sd-brand);
   color: #fff; border: 0; font-weight: 700; padding: .6rem 0; border-radius: 12px; }
-[data-testid="stFormSubmitButton"] button:hover { filter: brightness(1.06); color: #fff; }
+[data-testid="stFormSubmitButton"] button:hover { background: #4338ca; color: #fff; }
 [data-testid="stVerticalBlockBorderWrapper"] { border-radius: 16px; }
 [data-testid="stTable"] table { border-radius: 12px; overflow: hidden; font-size: .88rem; }
 [data-testid="stTable"] th { background: #f8fafc; color: var(--sd-muted); font-weight: 700; }
