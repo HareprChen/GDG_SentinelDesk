@@ -12,3 +12,6 @@ artifacts/
 .env.*
 !.env.example
 .pytest_cache/
+.idea/
+*.egg-info/
+.streamlit/secrets.toml

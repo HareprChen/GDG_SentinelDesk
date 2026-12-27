@@ -7,7 +7,7 @@ Iron rules (FR-E1, FR-E3, NV8):
     status. Only deterministic code here decides the status. Fails closed on anything unclear.
 
 Thresholds (FR-E5): GR1_FLOOR and CONF_FLOOR were chosen by the team on 2026-11-21 from 3-fold
-cross-validation on kb_train only (src/classifier_cv.py; docs/decisions.md). The holdout was never
+cross-validation on kb_train only (src/classifier_cv.py; docs/systems/gate.md). The holdout was never
 used to choose them. RETRIEVAL_FLOOR belongs to Stream 3; MIN_TEXT_WORDS was checked on kb_train.
 """
 import math

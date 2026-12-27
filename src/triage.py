@@ -33,7 +33,7 @@ except Exception:  # ImportError, or a broken native wheel
 LANG_BACKEND = "lingua" if _LINGUA is not None else "wordlist"
 LINGUA_CONF_FLOOR = 0.75  # lingua's top share below this -> "unknown". Ambiguous tickets
                           # ("VPN Problem", "Reset password") score 0.6-0.7. kb_train check: see
-                          # docs/foundation/systems/triage.md (G5).
+                          # docs/systems/triage.md (G5).
 OTHER_LANG_FLOOR = 0.9    # the wide detector must be this sure of a non-en/de language.
 
 # Word-list fallback, stdlib only. The lists hold only words that are common in one language and

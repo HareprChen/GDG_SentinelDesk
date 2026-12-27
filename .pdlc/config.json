@@ -1,7 +1,0 @@
-{
-  "product": "SentinelDesk",
-  "owner": "Lotto",
-  "docs_dir": "docs/foundation",
-  "source_globs": ["**/*"],
-  "ignore_globs": ["docs/**", "*.md", ".pdlc/**", ".claude/**"]
-}

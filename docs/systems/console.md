@@ -40,7 +40,7 @@ The operator console judges use in the live demo. `app.py` is the Streamlit page
 - `cited_draft_markdown` turns cited IDs into same-page links. The view model exposes the full answer from each cited retrieved precedent after `data.clean`; the production retriever must remain constrained to `kb_train` (FR-R2).
 - Draft Markdown escapes HTML; the only `unsafe_allow_html` use is a same-page anchor built from a regex-validated ticket ID. Keep untrusted draft and answer text out of raw HTML.
 - Reason text goes through `st.write`; Streamlit renders Markdown but not raw HTML by default.
-- Q19 is decided: sliders are a demo-only view; evaluation metrics keep fixed thresholds (`docs/decisions.md`).
+- Q19 is decided: sliders are a demo-only view; evaluation metrics keep fixed thresholds.
 - **Worst case before the model-down screen:** the draft call has an 8 s timeout (`generator.TIMEOUT_S`) and one retry, so a hung model costs about 16 s; an unplugged network (connection refused, DNS failure) fails in well under a second. google-genai 3.6.1 does not retry on its own when `retry_options` is unset; `tests/test_model_down.py` pins that, so an SDK upgrade that adds hidden retries fails the test.
 - A missing `GEMINI_API_KEY` or `google-genai` is not retried (one attempt).
 - The bundle contains the CC-BY-NC-4.0 dataset. Never commit it; share it as a release asset or a file only if the team agrees.

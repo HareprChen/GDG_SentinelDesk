@@ -51,6 +51,6 @@ Writes a short grounded draft (en/de) from retrieved precedents, checks it with 
 
 ## Review flags
 
-- [REVIEW NEEDED] S4-D1/D2/D3/D7 are agreed by the Stream 4 owner but not yet in `docs/decisions.md` (owner sign-off). D4–D6 and D8 are still proposals.
+- [REVIEW NEEDED] S4-D1/D2/D3/D7 are agreed by the Stream 4 owner but not yet signed off by the team (owner sign-off). D4–D6 and D8 are still proposals.
 - [REVIEW NEEDED] `src/gate.py` (Stream 2) was changed for the two new outcomes; Stream 2 should review.
 - [REVIEW NEEDED] Judge labels in `eval/judge_cases.jsonl` need Stream 1 review.

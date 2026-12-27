@@ -4,7 +4,7 @@
 - **Owner:** S2 (Triage & Gate)
 - **Keywords:** gate, finalize, escalate, auto-draft, GR1, GR2, GR3, GR4, GR5, GR6, threshold, tau, reasons, thin, empty subject, NaN, needs_details, not_covered
 
-> **Rule logic is real (issues #11, #12). GR1 and GR2 thresholds are set (team decision 2026-11-21, `docs/decisions.md`) from kb_train cross-validation.** Interface from PR #30 (merged).
+> **Rule logic is real (issues #11, #12). GR1 and GR2 thresholds are set (team decision 2026-11-21, kb_train cross-validation) from kb_train cross-validation.** Interface from PR #30 (merged).
 
 ## Purpose
 

@@ -50,5 +50,5 @@ Learns type, queue and priority from kb_train and returns calibrated probabiliti
 
 ## Review flags
 
-- Decided 2026-11-21 (`docs/decisions.md`): GR1 0.35 and GR2 0.35, from the sweeps above. GR1 + GR2 send 50.0% to a person, catch 86.0% of high Incidents; GR2 fires almost only on queue uncertainty (98.8%); German tickets escalate more (56.7% vs 47.0% English).
+- Decided by the team on 2026-11-21: GR1 0.35 and GR2 0.35, from the sweeps above. GR1 + GR2 send 50.0% to a person, catch 86.0% of high Incidents; GR2 fires almost only on queue uncertainty (98.8%); German tickets escalate more (56.7% vs 47.0% English).
 - [REVIEW NEEDED] The model file is local (`artifacts/`, git-ignored). The demo machine must run `python -m src.classifier train` (about 3 minutes) or receive the file (S5 #27); without it `triage()` falls back to the STUB.

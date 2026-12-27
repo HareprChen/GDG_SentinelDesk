@@ -13,7 +13,7 @@ which streams are still stubs, holdout report present for DM5, Gemini key for a 
 
 Exit 1 if any demo-path ticket (DM2-DM4) misses its expectation in any pass. Backup tickets are
 reported but only warn. This does not replace the timed run on the live UI with a stopwatch:
-the human checklist in docs/launch/demo_runbook.md covers that.
+the human checklist in docs/demo-runbook.md covers that.
 """
 import argparse
 import datetime

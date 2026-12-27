@@ -8,7 +8,7 @@
 
 ## Purpose
 
-The shared contract: frozen dataclasses, constants and GR codes in `src/interfaces.py`, mirrored in `interfaces.md` (repo root). Guarded by `tests/test_interfaces.py`. Not logic.
+The shared contract: frozen dataclasses, constants and GR codes in `src/interfaces.py`, mirrored in `docs/interfaces.md`. Guarded by `tests/test_interfaces.py`. Not logic.
 
 ## Interfaces
 
